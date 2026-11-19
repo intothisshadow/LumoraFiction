@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- A tiny file that is not a picture is refused politely. Uploading a file shorter than any picture header (a few bytes of plain text, say) as a news image, cover or avatar could end in the failure page instead of the usual "Use a JPEG, PNG or WebP picture."; it now shows that message, and a theme's own pictures are read the same careful way.
+
 ## [1.5.0] — 2026-11-19
 
 - Series from eFiction. The eFiction Importer has a new optional **Series** tick (off by default, with the count beside it). Each eFiction series becomes a series here owned by its author, with the imported stories in eFiction's order. A series inside another series is imported without that link, a story by another author or already in a series here is left out and counted, a series with no imported story is skipped, and series switched off under **Settings > Series and collections** are reported and not imported. **Remove everything this plugin imported** removes the series it made, and a repeat run adds only new ones.

@@ -138,7 +138,7 @@ class ImageStore
         }
 
         // getimagesize() reads the real header, so a renamed script or a wrong Content-Type is not mistaken for a picture.
-        $info = getimagesize($sourcePath);
+        $info = self::readHeader($sourcePath);
 
         if ($info === false || !isset(self::TYPES[$info[2]])) {
             throw new CoverImageException('Use a JPEG, PNG or WebP picture.');
@@ -260,7 +260,7 @@ class ImageStore
             return [0, 0];
         }
 
-        $info = getimagesize($path);
+        $info = self::readHeader($path);
 
         return $info === false ? [0, 0] : [$info[0], $info[1]];
     }
@@ -300,6 +300,23 @@ class ImageStore
     private function path(string $file): string
     {
         return rtrim($this->directory, '/\\') . DIRECTORY_SEPARATOR . $file;
+    }
+
+    /**
+     * getimagesize() with its notice silenced: a file shorter than any picture header ("plain text") makes PHP report
+     * "Error reading from", which the error handler would turn into a failure page instead of a refused upload.
+     *
+     * @return array<int|string, mixed>|false
+     */
+    public static function readHeader(string $path): array|false
+    {
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            return getimagesize($path);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     private function decode(string $bytes): GdImage|false

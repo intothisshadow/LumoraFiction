@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace LumoraFiction\Services;
 
 use LumoraFiction\Core\Http\BasePath;
+use LumoraFiction\Core\Media\ImageStore;
 use LumoraFiction\Core\Media\ThemePictureStore;
 
 /**
@@ -119,7 +120,7 @@ final class ThemePictures
         }
 
         // The header is what decides, so a script renamed banner-x.jpg is not offered.
-        $info = getimagesize($path);
+        $info = ImageStore::readHeader($path);
 
         return $info !== false && $info[2] === match ($extension) {
             'png' => IMAGETYPE_PNG,
