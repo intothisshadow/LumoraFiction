@@ -20,6 +20,8 @@
  * Description: Shows what a long-running archive can clean out (old chapter versions, expired trash and links, accounts that never confirmed, unused tags and fandoms), previews it, and removes it on confirmation. Off until switched on.
  * Requires PHP: 8.3
  * Requires at least: 1.3.0
+ * Kind: maintenance
+ * Admin Page: maintenance/sweep
  */
 
 declare(strict_types=1);

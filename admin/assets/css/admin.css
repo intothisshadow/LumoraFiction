@@ -1404,8 +1404,40 @@ fieldset.lf-card legend {
 }
 
 .lf-plugin-card__name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0 0 0.25rem;
     font-size: 1.1rem;
+}
+
+.lf-plugin-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0 0 0.5rem;
+}
+
+.lf-plugin-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.lf-plugin-card__actions form {
+    margin: 0;
+}
+
+/* A badge that states something without asking for attention; the words carry the meaning, never the colour alone. */
+.lf-badge--quiet {
+    background: var(--surface-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+}
+
+.lf-bulk--plugins .lf-bulk__all {
+    margin: 0;
 }
 
 /* Updates, backups and maintenance mode */

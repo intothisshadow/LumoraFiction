@@ -20,6 +20,8 @@
  * Description: Reads an eFiction 3.5 database and brings its authors, stories, chapters and classification across, with a preview, a report and a way to undo it.
  * Requires PHP: 8.3
  * Requires at least: 1.5.0
+ * Kind: importer
+ * Admin Page: maintenance/efiction-importer
  */
 
 declare(strict_types=1);

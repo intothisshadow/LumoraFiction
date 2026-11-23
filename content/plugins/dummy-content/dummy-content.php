@@ -20,6 +20,8 @@
  * Description: Makes placeholder users, stories, chapters, comments, news posts and pages for testing, and removes them again. Development sites only.
  * Requires PHP: 8.3
  * Requires at least: 0.1.0
+ * Kind: developer tool
+ * Admin Page: maintenance/dummy-content
  */
 
 declare(strict_types=1);

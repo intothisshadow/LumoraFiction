@@ -36,6 +36,12 @@ final class PluginManager
 {
     public const DEFAULTS = ['plugins.active' => [], 'plugins.failures' => []];
 
+    /** The plugins that ship with the application, which a full update puts back if one is deleted. */
+    public const BUNDLED = ['dummy-content', 'efiction-importer', 'sweep', 'visitor-stats'];
+
+    /** The most plugins one request handles; a request naming more was not made by the screen. */
+    public const BULK_LIMIT = 50;
+
     public function __construct(
         private readonly Configuration $config,
         private readonly PluginCatalog $catalog,
@@ -176,9 +182,84 @@ final class PluginManager
     }
 
     /**
+     * Deletes an inactive plugin's folder. Its saved settings and any tables it made stay in the database, so installing
+     * it again finds them. A link inside the folder is removed as a link and never followed, and nothing outside the
+     * plugins folder can be reached because the slug is checked and the folder's real path must sit inside it.
+     * Returns a message safe to show when it could not be done, or null when it has gone.
+     */
+    public function delete(string $slug, User $actor, string $ipAddress): ?string
+    {
+        if (!PluginCatalog::isValidSlug($slug)) {
+            return 'That plugin is not available.';
+        }
+
+        if (in_array($slug, $this->activeSlugs(), true)) {
+            return 'Turn it off before deleting it.';
+        }
+
+        $root = realpath($this->catalog->path());
+        $folder = realpath(rtrim($this->catalog->path(), '/') . '/' . $slug);
+
+        if ($root === false || $folder === false || !str_starts_with($folder, $root . DIRECTORY_SEPARATOR) || is_link(rtrim($this->catalog->path(), '/') . '/' . $slug)) {
+            return 'That plugin is not available.';
+        }
+
+        $version = $this->catalog->find($slug)?->version ?? '';
+        $this->removeTree($folder);
+
+        if (file_exists($folder)) {
+            return 'The plugin\'s files could not all be removed. Check that the web server may write to the plugins folder.';
+        }
+
+        $this->forget($slug);
+        $this->audit->record($actor->id, 'plugin.delete', 'plugin', $slug, ['version' => $version], $ipAddress);
+        $this->hooks->doAction('plugin_deleted', $slug);
+
+        return null;
+    }
+
+    /**
+     * Applies one action to several plugins, one at a time, so a plugin that cannot be changed is skipped with its reason
+     * and never stops the rest.
+     *
+     * @param list<string> $slugs
+     * @param string $action activate, deactivate or delete
+     * @return array{done: list<string>, skipped: array<string, string>} slug => reason for each one skipped
+     */
+    public function bulk(string $action, array $slugs, User $actor, string $ipAddress): array
+    {
+        $done = [];
+        $skipped = [];
+
+        foreach (array_slice(array_values(array_unique($slugs)), 0, self::BULK_LIMIT) as $slug) {
+            $name = $this->catalog->find($slug)?->name ?? $slug;
+
+            if ($action === 'activate') {
+                $info = $this->catalog->find($slug);
+                $problems = $info?->unmetRequirements(PHP_VERSION, $this->appVersion) ?? [];
+                $problem = $problems !== [] ? implode(' ', $problems) : (in_array($slug, $this->activeSlugs(), true) ? 'It is already on.' : $this->activate($slug, $actor, $ipAddress));
+            } elseif ($action === 'deactivate') {
+                $problem = $this->deactivate($slug, $actor, $ipAddress) ? null : 'It is not on.';
+            } elseif ($action === 'delete') {
+                $problem = $this->delete($slug, $actor, $ipAddress);
+            } else {
+                $problem = 'That action is not available.';
+            }
+
+            if ($problem === null) {
+                $done[] = $slug;
+            } else {
+                $skipped[$slug] = $name . ': ' . $problem;
+            }
+        }
+
+        return ['done' => $done, 'skipped' => $skipped];
+    }
+
+    /**
      * Every plugin the screen should show: the installed ones, and any active one whose folder is gone.
      *
-     * @return list<array{slug: string, info: PluginInfo|null, active: bool, failure: string, problems: list<string>}>
+     * @return list<array{slug: string, info: PluginInfo|null, active: bool, failure: string, problems: list<string>, manage: string, bundled: bool}>
      */
     public function listing(): array
     {
@@ -188,18 +269,22 @@ final class PluginManager
         $rows = [];
 
         foreach ($installed as $slug => $info) {
+            $isActive = in_array($slug, $active, true);
             $rows[] = [
                 'slug' => $slug,
                 'info' => $info,
-                'active' => in_array($slug, $active, true),
+                'active' => $isActive,
                 'failure' => $failures[$slug] ?? '',
                 'problems' => $info->unmetRequirements(PHP_VERSION, $this->appVersion),
+                // The screen is only linked while the plugin runs, because an inactive plugin has registered no route.
+                'manage' => $isActive && ($failures[$slug] ?? '') === '' ? $info->adminPage : '',
+                'bundled' => in_array($slug, self::BUNDLED, true),
             ];
         }
 
         foreach ($active as $slug) {
             if (!isset($installed[$slug])) {
-                $rows[] = ['slug' => $slug, 'info' => null, 'active' => true, 'failure' => $failures[$slug] ?? '', 'problems' => []];
+                $rows[] = ['slug' => $slug, 'info' => null, 'active' => true, 'failure' => $failures[$slug] ?? '', 'problems' => [], 'manage' => '', 'bundled' => in_array($slug, self::BUNDLED, true)];
             }
         }
 
@@ -219,6 +304,32 @@ final class PluginManager
             $this->audit->record(null, 'plugin.load_failed', 'plugin', $slug, ['message' => $failure->message]);
         } catch (Throwable $exception) {
             $this->errors->report($exception);
+        }
+    }
+
+    /** Links are unlinked, not followed, so a link planted inside a plugin cannot make this reach outside it. */
+    private function removeTree(string $path): void
+    {
+        if (is_link($path) || is_file($path)) {
+            if (!unlink($path)) {
+                $this->errors->report(new \RuntimeException('A plugin file could not be removed.'));
+            }
+
+            return;
+        }
+
+        if (!is_dir($path)) {
+            return;
+        }
+
+        foreach (scandir($path) ?: [] as $item) {
+            if ($item !== '.' && $item !== '..') {
+                $this->removeTree($path . '/' . $item);
+            }
+        }
+
+        if (!rmdir($path)) {
+            $this->errors->report(new \RuntimeException('A plugin folder could not be removed.'));
         }
     }
 

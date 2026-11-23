@@ -296,6 +296,7 @@ final class AdminRoutes
         $router->get('/admin/maintenance/plugins', $plugins->index(...), 'admin.plugins');
         $router->post('/admin/maintenance/plugins/activate', $plugins->activate(...), 'admin.plugins.activate');
         $router->post('/admin/maintenance/plugins/deactivate', $plugins->deactivate(...), 'admin.plugins.deactivate');
+        $router->post('/admin/maintenance/plugins/bulk', $plugins->bulk(...), 'admin.plugins.bulk');
         $router->get('/admin/maintenance/updates', $updates->index(...), 'admin.updates');
         $router->post('/admin/maintenance/updates/settings', $updates->saveSettings(...), 'admin.updates.settings');
         $router->post('/admin/maintenance/updates/check', $updates->check(...), 'admin.updates.check');

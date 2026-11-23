@@ -33,6 +33,12 @@ final class PluginCatalog
     {
     }
 
+    /** The plugins folder, for the one operation that removes a plugin's files. */
+    public function path(): string
+    {
+        return $this->pluginsPath;
+    }
+
     public static function isValidSlug(string $slug): bool
     {
         return preg_match(self::SLUG_PATTERN, $slug) === 1;
@@ -85,14 +91,14 @@ final class PluginCatalog
             return null;
         }
 
-        return new PluginInfo($slug, $header['name'], $header['version'], $header['author'], $header['description'], $main, $header['requires_php'], $header['requires_app']);
+        return new PluginInfo($slug, $header['name'], $header['version'], $header['author'], $header['description'], $main, $header['requires_php'], $header['requires_app'], $header['kind'], $header['admin_page']);
     }
 
     /**
      * Reads the first comment block that holds a "Plugin Name:" line. A name and a version are both required, and a
      * version must look like one. The text is only read, never run.
      *
-     * @return array{name: string, version: string, author: string, description: string, requires_php: string, requires_app: string}|null
+     * @return array{name: string, version: string, author: string, description: string, requires_php: string, requires_app: string, kind: string, admin_page: string}|null
      */
     public static function parseHeader(string $source): ?array
     {
@@ -104,7 +110,7 @@ final class PluginCatalog
             $fields = [];
 
             foreach (preg_split('/\R/', $block) ?: [] as $line) {
-                if (preg_match('/^[\s\/*]*(Plugin Name|Version|Author|Description|Requires PHP|Requires at least)\s*:\s*(.*?)\s*(\*\/)?\s*\z/i', $line, $match) === 1) {
+                if (preg_match('/^[\s\/*]*(Plugin Name|Version|Author|Description|Requires PHP|Requires at least|Kind|Admin Page)\s*:\s*(.*?)\s*(\*\/)?\s*\z/i', $line, $match) === 1) {
                     $fields[strtolower($match[1])] ??= self::clean($match[2]);
                 }
             }
@@ -133,6 +139,10 @@ final class PluginCatalog
                 'description' => mb_substr($fields['description'] ?? '', 0, 300),
                 'requires_php' => $requiresPhp,
                 'requires_app' => $requiresApp,
+                'kind' => mb_substr($fields['kind'] ?? '', 0, 30),
+                // Only a plain admin-relative path is kept (no scheme, no dots, no query), so a header can never point the
+                // Manage link at another site or climb out of the admin.
+                'admin_page' => preg_match('/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*){0,3}\z/', $fields['admin page'] ?? '') === 1 ? $fields['admin page'] : '',
             ];
         }
 

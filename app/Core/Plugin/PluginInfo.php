@@ -23,6 +23,8 @@ final readonly class PluginInfo
      * @param string $mainFile the real path of the one file the loader may include
      * @param string $requiresPhp the lowest PHP version the plugin works on, or an empty string
      * @param string $requiresApp the lowest application version the plugin works with, or an empty string
+     * @param string $kind a short label for the Plugins screen, such as "importer", or an empty string
+     * @param string $adminPage the plugin's own admin screen as an address inside the admin, or an empty string
      */
     public function __construct(
         public string $slug,
@@ -33,6 +35,8 @@ final readonly class PluginInfo
         public string $mainFile,
         public string $requiresPhp = '',
         public string $requiresApp = '',
+        public string $kind = '',
+        public string $adminPage = '',
     ) {
     }
 
