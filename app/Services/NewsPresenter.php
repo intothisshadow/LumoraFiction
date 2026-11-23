@@ -50,7 +50,7 @@ final class NewsPresenter
             'title' => $post->title,
             'url' => $url,
             'date' => $this->date($post),
-            'datetime' => ($post->publishedAt ?? $post->createdAt)->format('Y-m-d'),
+            'datetime' => \LumoraFiction\Core\Time\LocalTime::format(($post->publishedAt ?? $post->createdAt), 'Y-m-d'),
             'author' => $author,
             'excerpt' => $this->excerpt($post),
             'pinned' => $post->pinned ? 'Pinned' : '',
@@ -97,7 +97,7 @@ final class NewsPresenter
             'title' => $post->title,
             'url' => $url,
             'date' => $this->date($post),
-            'datetime' => ($post->publishedAt ?? $post->createdAt)->format('Y-m-d'),
+            'datetime' => \LumoraFiction\Core\Time\LocalTime::format(($post->publishedAt ?? $post->createdAt), 'Y-m-d'),
             'author' => $names[$post->authorId] ?? '',
             'pinned' => $post->pinned ? 'Pinned' : '',
             'body' => new SafeHtml($this->renderer->render($post->content, $post->format)),
@@ -119,7 +119,7 @@ final class NewsPresenter
 
     private function date(NewsPost $post): string
     {
-        return ($post->publishedAt ?? $post->createdAt)->format('j F Y');
+        return \LumoraFiction\Core\Time\LocalTime::format(($post->publishedAt ?? $post->createdAt), 'j F Y');
     }
 
     private function excerpt(NewsPost $post): string

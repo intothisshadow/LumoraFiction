@@ -103,10 +103,10 @@ $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class
                                 <input type="radio" id="image_choice_<?= (int) $image->id ?>" name="image_choice" value="<?= (int) $image->id ?>"<?= $post !== null && $post->imageId === $image->id ? ' checked' : '' ?>>
                                 <label for="image_choice_<?= (int) $image->id ?>">
                                     <img src="<?= Html::e($imagePanel['thumbs'][$image->id] ?? '') ?>" width="<?= (int) $image->thumbWidth ?>" height="<?= (int) $image->thumbHeight ?>" alt="" loading="lazy">
-                                    <span class="lf-news-image-picker__meta">Added <?= Html::e($image->createdAt->format('j M Y')) ?> &middot; used by <?= (int) $entry['uses'] ?> <?= $entry['uses'] === 1 ? 'post' : 'posts' ?></span>
+                                    <span class="lf-news-image-picker__meta">Added <?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($image->createdAt, 'j M Y')) ?> &middot; used by <?= (int) $entry['uses'] ?> <?= $entry['uses'] === 1 ? 'post' : 'posts' ?></span>
                                 </label>
                                 <?php if ($entry['uses'] === 0): ?>
-                                    <button type="submit" class="lf-button lf-button--quiet" formaction="<?= Html::e($imagePanel['deleteUrl'] . '/' . (int) $image->id . '/delete?post=' . $backId) ?>" formnovalidate aria-label="Delete the picture added <?= Html::e($image->createdAt->format('j M Y')) ?>">Delete this upload</button>
+                                    <button type="submit" class="lf-button lf-button--quiet" formaction="<?= Html::e($imagePanel['deleteUrl'] . '/' . (int) $image->id . '/delete?post=' . $backId) ?>" formnovalidate aria-label="Delete the picture added <?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($image->createdAt, 'j M Y')) ?>">Delete this upload</button>
                                 <?php endif; ?>
                             </li>
                         <?php endforeach; ?>

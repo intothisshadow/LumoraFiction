@@ -79,6 +79,8 @@ final class PublicUrl
 
     public const READING = '/account/profile/reading';
 
+    public const TIME_ZONE = '/account/profile/time-zone';
+
     public const COMMENT_PREFERENCES = '/account/profile/comments';
 
     public const COMMENT_POST = '/story/{slug}/{number}/comment';

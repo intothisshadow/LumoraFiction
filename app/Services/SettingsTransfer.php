@@ -20,6 +20,7 @@ namespace LumoraFiction\Services;
 use Closure;
 use JsonException;
 use LumoraFiction\Core\Theme\ThemeCatalog;
+use LumoraFiction\Core\Time\LocalTime;
 use LumoraFiction\Models\Capability;
 use LumoraFiction\Models\TermType;
 use LumoraFiction\Models\User;
@@ -66,6 +67,7 @@ final class SettingsTransfer
         private readonly ThemeCatalog $catalog,
         private readonly AuditLogService $audit,
         private readonly string $appVersion,
+        private readonly ?TimeZoneSettings $timeZones = null,
     ) {
     }
 
@@ -522,6 +524,20 @@ final class SettingsTransfer
                 },
                 'save' => function (array $values, User $actor, string $ip): void {
                     $this->footerText->save((string) $values['text'], $actor, $ip);
+                },
+            ],
+            'time' => [
+                'label' => 'Time zone',
+                'fields' => ['zone' => 'string'],
+                'current' => fn (): array => ['zone' => $this->timeZones?->siteZone() ?? 'UTC'],
+                'validate' => function (array $in): array {
+                    $zone = (string) $in['zone'];
+
+                    // A file must name a zone this server knows; a form would quietly keep the old one, a file is refused.
+                    return LocalTime::isValid($zone) ? ['errors' => [], 'values' => ['zone' => $zone]] : ['errors' => ['zone' => 'Choose a time zone such as Europe/Helsinki.'], 'values' => ['zone' => $this->timeZones?->siteZone() ?? 'UTC']];
+                },
+                'save' => function (array $values, User $actor, string $ip): void {
+                    $this->timeZones?->save((string) $values['zone'], $actor, $ip);
                 },
             ],
             'theme' => [

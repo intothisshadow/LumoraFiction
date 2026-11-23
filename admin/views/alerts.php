@@ -57,7 +57,7 @@ $ago = static function (DateTimeImmutable $when): string {
                         <?php if ($alert->detail !== ''): ?><p class="lf-alert__detail"><?= Html::e($alert->detail) ?></p><?php endif; ?>
                         <p class="lf-alert__meta">
                             <?php if ($alert->lastSeen !== null && $alert->firstSeen !== null): ?>
-                                <?= $alert->occurrences > 1 ? (int) $alert->occurrences . ' times, ' : '' ?>first seen <time datetime="<?= Html::e($alert->firstSeen->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($ago($alert->firstSeen)) ?></time>, last seen <time datetime="<?= Html::e($alert->lastSeen->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($ago($alert->lastSeen)) ?></time>.
+                                <?= $alert->occurrences > 1 ? (int) $alert->occurrences . ' times, ' : '' ?>first seen <time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($alert->firstSeen, 'c')) ?>"><?= Html::e($ago($alert->firstSeen)) ?></time>, last seen <time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($alert->lastSeen, 'c')) ?>"><?= Html::e($ago($alert->lastSeen)) ?></time>.
                             <?php else: ?>
                                 Present now; it goes away by itself when the cause is fixed.
                             <?php endif; ?>

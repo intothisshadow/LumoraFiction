@@ -74,7 +74,7 @@ $query = static function (int $number) use ($unreadOnly): string {
                     <?= Html::e($notification->message) ?>
                 </p>
                 <p class="lf-notification__meta">
-                    <time datetime="<?= Html::e($notification->createdAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($notification->createdAt->format('Y-m-d H:i')) ?></time>
+                    <time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($notification->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($notification->createdAt, 'Y-m-d H:i')) ?></time>
                     <?php if ($notification->path !== ''): ?>
                         &middot; <a href="<?= Html::e(AdminUrl::to($notification->path)) ?>">Open<span class="lf-visually-hidden">: <?= Html::e($notification->message) ?></span></a>
                     <?php endif; ?>

@@ -98,7 +98,7 @@ final class ReadingListController
                 'whats_new' => $change === null ? '' : FollowController::describe($change['new'], $change['revised']),
                 'chapter_title' => $entry['title'] !== '' ? $entry['title'] : 'Chapter ' . $entry['number'],
                 'chapter_url' => PublicUrl::chapter($story->slug, $entry['number']),
-                'read_on' => date('j F Y', (int) strtotime($entry['read_at'])),
+                'read_on' => \LumoraFiction\Core\Time\LocalTime::format($entry['read_at'], 'j F Y'),
                 'finished' => $entry['finished'],
                 'progress' => $entry['finished'] ? '' : $this->share($entry['position']),
                 'forget' => $this->form(PublicUrl::account('continue/forget'), 'Forget', ['story_id' => (string) $story->id]),

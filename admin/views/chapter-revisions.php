@@ -45,7 +45,7 @@ use LumoraFiction\Models\ChapterRevision;
         <tbody>
             <?php foreach ($revisions as $revision): ?>
                 <tr>
-                    <th scope="row"><a href="<?= Html::e($baseUrl . '/' . $revision->id) ?>"><time datetime="<?= Html::e($revision->createdAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($revision->createdAt->format('Y-m-d H:i')) ?></time></a></th>
+                    <th scope="row"><a href="<?= Html::e($baseUrl . '/' . $revision->id) ?>"><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($revision->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($revision->createdAt, 'Y-m-d H:i')) ?></time></a></th>
                     <td><?= Html::e($revision->title !== '' ? $revision->title : 'No title') ?></td>
                     <td><?= number_format($revision->wordCount) ?></td>
                     <td><?= Html::e($authors[$revision->createdBy ?? 0] ?? 'Unknown') ?></td>

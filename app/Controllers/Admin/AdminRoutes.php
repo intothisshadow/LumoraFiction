@@ -82,6 +82,7 @@ final class AdminRoutes
         $router->get('/admin/settings/archive', $archive->show(...), 'admin.settings.archive');
         $router->post('/admin/settings/archive', $archive->update(...));
         $router->post('/admin/settings/archive/reading', $archive->updateReading(...), 'admin.settings.archive.reading');
+        $router->post('/admin/settings/archive/time-zone', $archive->updateTimeZone(...), 'admin.settings.archive.time_zone');
         $router->post('/admin/settings/archive/presets',$archive->applyPreset(...), 'admin.settings.archive.presets');
         $router->get('/admin/settings/editor', $editor->show(...), 'admin.settings.editor');
         $router->post('/admin/settings/editor', $editor->update(...));

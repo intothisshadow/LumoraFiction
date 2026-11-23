@@ -164,7 +164,7 @@ final class StoryPresenter
             // Printed text such as "12 chapters", or empty so a theme can leave it out with a plain test.
             'chapters' => $chapters > 0 ? number_format($chapters) . ($chapters === 1 ? ' chapter' : ' chapters') : '',
             'term_groups' => $this->cardTerms($terms),
-            'updated' => $story->updatedAt->format('j F Y'),
+            'updated' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'j F Y'),
             'cover' => $this->cover($story),
         ];
     }
@@ -236,8 +236,8 @@ final class StoryPresenter
             'words' => number_format($story->wordCount),
             'language' => strtoupper($story->language),
             // Empty until first published, so a theme can leave the line out with lf_has().
-            'published' => $story->publishedAt?->format('j F Y') ?? '',
-            'updated' => $story->updatedAt->format('j F Y'),
+            'published' => \LumoraFiction\Core\Time\LocalTime::format($story->publishedAt, 'j F Y') ?? '',
+            'updated' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'j F Y'),
         ];
     }
 }

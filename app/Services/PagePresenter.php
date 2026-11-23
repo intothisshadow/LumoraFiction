@@ -39,7 +39,7 @@ final class PagePresenter
             'title' => $page->title,
             'slug' => $page->slug,
             'html' => new SafeHtml($this->renderer->render($page->content, $page->format)),
-            'updated' => $page->updatedAt->format('j F Y'),
+            'updated' => \LumoraFiction\Core\Time\LocalTime::format($page->updatedAt, 'j F Y'),
         ];
     }
 }

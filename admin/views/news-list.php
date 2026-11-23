@@ -107,8 +107,8 @@ $filtered = $filters['search'] !== '' || $filters['state'] !== '';
                         <?php if ($post->pinned): ?><span class="lf-status">Pinned</span><?php endif; ?>
                     </th>
                     <td><span class="lf-status<?= $post->isPublished() ? ' lf-status--ok' : '' ?>"><?= Html::e($post->state->label()) ?></span></td>
-                    <td><?php if ($post->publishedAt !== null): ?><time datetime="<?= Html::e($post->publishedAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($post->publishedAt->format('Y-m-d H:i')) ?></time><?php else: ?>&mdash;<?php endif; ?></td>
-                    <td><time datetime="<?= Html::e($post->updatedAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($post->updatedAt->format('Y-m-d H:i')) ?></time></td>
+                    <td><?php if ($post->publishedAt !== null): ?><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($post->publishedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($post->publishedAt, 'Y-m-d H:i')) ?></time><?php else: ?>&mdash;<?php endif; ?></td>
+                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($post->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($post->updatedAt, 'Y-m-d H:i')) ?></time></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

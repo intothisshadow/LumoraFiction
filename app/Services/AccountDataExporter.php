@@ -78,6 +78,7 @@ final class AccountDataExporter
             'email' => $subject->email,
             'role' => $subject->role->value,
             'status' => $subject->status->value,
+            'time_zone' => $subject->timeZone,
             'registered_at' => $subject->createdAt->format('c'),
             'email_confirmed_at' => $this->date($row['email_verified_at'] ?? null),
             'password_changed_at' => $this->date($row['password_changed_at'] ?? null),

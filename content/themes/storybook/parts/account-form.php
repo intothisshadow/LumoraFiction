@@ -43,9 +43,18 @@ $errors = is_array($form['errors'] ?? null) ? $form['errors'] : [];
             <label class="lf-form__label" for="<?= lf_e($id) ?>"><?= lf_e($field['label'] ?? '') ?></label>
             <?php if (($field['type'] ?? '') === 'select'): ?>
                 <select class="lf-form__input" id="<?= lf_e($id) ?>" name="<?= lf_e($field['name'] ?? '') ?>"<?= $describedBy !== '' ? ' aria-describedby="' . lf_e($describedBy) . '"' : '' ?>>
+                    <?php $openGroup = ''; ?>
                     <?php foreach (is_array($field['options'] ?? null) ? $field['options'] : [] as $option): ?>
+                        <?php // A long list (time zones) arrives with a group on each option, drawn as headed sections of the list. ?>
+                        <?php $group = (string) ($option['group'] ?? ''); ?>
+                        <?php if ($group !== $openGroup): ?>
+                            <?php if ($openGroup !== ''): ?></optgroup><?php endif; ?>
+                            <?php if ($group !== ''): ?><optgroup label="<?= lf_e($group) ?>"><?php endif; ?>
+                            <?php $openGroup = $group; ?>
+                        <?php endif; ?>
                         <option value="<?= lf_e($option['value'] ?? '') ?>"<?= ($option['selected'] ?? false) === true ? ' selected' : '' ?>><?= lf_e($option['label'] ?? '') ?></option>
                     <?php endforeach; ?>
+                    <?php if ($openGroup !== ''): ?></optgroup><?php endif; ?>
                 </select>
             <?php elseif (($field['type'] ?? '') === 'textarea'): ?>
                 <textarea class="lf-form__input lf-form__textarea" id="<?= lf_e($id) ?>" name="<?= lf_e($field['name'] ?? '') ?>" rows="<?= (int) ($field['rows'] ?? 5) ?>" maxlength="<?= (int) ($field['maxlength'] ?? 5000) ?>"<?= ($field['error'] ?? '') !== '' ? ' aria-invalid="true"' : '' ?><?= $describedBy !== '' ? ' aria-describedby="' . lf_e($describedBy) . '"' : '' ?><?= ($field['required'] ?? true) === true ? ' required' : '' ?>><?= lf_e($field['value'] ?? '') ?></textarea>

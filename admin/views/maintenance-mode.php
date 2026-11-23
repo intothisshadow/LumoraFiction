@@ -65,7 +65,7 @@ use LumoraFiction\Helpers\Html;
 
     <fieldset class="lf-card">
         <legend>Schedule</legend>
-        <p class="lf-hint">Optional. The site goes offline at the start and comes back at the end by itself, with nobody needing to be there. Times are in the server&rsquo;s time zone (<?= Html::e($zone) ?>). With the switch above on, the end time also says when it comes back.</p>
+        <p class="lf-hint">Optional. The site goes offline at the start and comes back at the end by itself, with nobody needing to be there. Times are in the site&rsquo;s time zone (<?= Html::e($zone) ?>), which is set under Settings &gt; Archive. With the switch above on, the end time also says when it comes back.</p>
 
         <div class="lf-field<?= isset($errors['starts']) ? ' lf-field--error' : '' ?>">
             <label for="starts">Offline from</label>

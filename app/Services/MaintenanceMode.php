@@ -21,6 +21,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
 use LumoraFiction\Core\Configuration;
+use LumoraFiction\Core\Time\LocalTime;
 use LumoraFiction\Core\Database\Database;
 use LumoraFiction\Core\Security\IpRangeMatcher;
 use LumoraFiction\Models\Capability;
@@ -199,11 +200,12 @@ final class MaintenanceMode
     }
 
     /**
-     * The scheduled times are read in the server's time zone, the one the form tells the administrator about.
+     * The scheduled times are read in the site's time zone (Settings > Archive), the one the form tells the administrator
+     * about. It is the site's zone and not a person's own, so a window means the same moment to everyone.
      */
     public function zone(): DateTimeZone
     {
-        return new DateTimeZone(date_default_timezone_get());
+        return LocalTime::siteZone();
     }
 
     private function text(string $name): string

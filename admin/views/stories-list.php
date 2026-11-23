@@ -146,7 +146,7 @@ $statusClass = static fn (PublicationState $state): string => match ($state) {
                         <td><?= (int) $counts['published'] ?> of <?= (int) $counts['total'] ?> published</td>
                         <td><?= number_format($story->wordCount) ?></td>
                         <td><?= number_format($kudosCounts[$story->id] ?? 0) ?></td>
-                        <td><time datetime="<?= Html::e($story->updatedAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($story->updatedAt->format('Y-m-d H:i')) ?></time></td>
+                        <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'Y-m-d H:i')) ?></time></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>

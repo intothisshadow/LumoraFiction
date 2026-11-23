@@ -114,7 +114,7 @@ use LumoraFiction\Helpers\Html;
             <tbody>
                 <?php foreach ($runs as $run): ?>
                     <tr>
-                        <th scope="row"><time datetime="<?= Html::e($run['createdAt']->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($run['createdAt']->format('Y-m-d H:i')) ?></time></th>
+                        <th scope="row"><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($run['createdAt'], 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($run['createdAt'], 'Y-m-d H:i')) ?></time></th>
                         <td><?= (int) $run['imported'] ?><?= $run['undone'] ? ' (undone)' : '' ?><?= $run['state'] === 'running' ? ' (not finished)' : '' ?><?= $run['state'] === 'cancelled' ? ' (stopped)' : '' ?></td>
                         <td>
                             <?php if ($run['state'] === 'running'): ?>

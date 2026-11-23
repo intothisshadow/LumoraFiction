@@ -31,6 +31,7 @@ use LumoraFiction\Services\ArchiveSettings;
 use LumoraFiction\Services\AuthService;
 use LumoraFiction\Services\ClassificationPresets;
 use LumoraFiction\Services\PresetException;
+use LumoraFiction\Services\TimeZoneSettings;
 use LumoraFiction\Services\WholeStorySettings;
 
 final class ArchiveSettingsController extends AdminController
@@ -41,6 +42,8 @@ final class ArchiveSettingsController extends AdminController
 
     private const READING_TOKEN = 'admin_settings_reading';
 
+    private const TIME_ZONE_TOKEN = 'admin_settings_time_zone';
+
     public function __construct(
         AuthService $auth,
         AdminView $view,
@@ -48,8 +51,37 @@ final class ArchiveSettingsController extends AdminController
         private readonly ArchiveSettings $settings,
         private readonly ClassificationPresets $presets,
         private readonly WholeStorySettings $wholeStory,
+        private readonly ?TimeZoneSettings $timeZones = null,
     ) {
         parent::__construct($auth, $view, $flash);
+    }
+
+    /**
+     * The site's time zone, saved by a form of its own. It is what everyone is shown, unless they chose their own.
+     *
+     * @param array<string, string> $params
+     */
+    public function updateTimeZone(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::PATH);
+
+        if ($user instanceof Response || $this->timeZones === null) {
+            return $user instanceof Response ? $user : $this->forbidden($user, $request, true, self::PATH);
+        }
+
+        if (!$this->validToken($request, self::TIME_ZONE_TOKEN)) {
+            $this->flash->add('error', 'Your session expired, so nothing was saved. Please check the setting and save again.');
+        } else {
+            $result = $this->timeZones->validate((string) $request->input('time_zone'));
+
+            if ($result['errors'] !== []) {
+                $this->flash->add('error', $result['errors']['time_zone']);
+            } else {
+                $this->flash->add('success', $this->timeZones->save($result['value'], $user, $request->ip()) ? 'The time zone was saved.' : 'Nothing needed changing.');
+            }
+        }
+
+        return Response::redirect(AdminUrl::to(self::PATH), 303);
     }
 
     /**
@@ -206,6 +238,14 @@ final class ArchiveSettingsController extends AdminController
             'applied' => $this->presets->applied(),
             'presetUrl' => AdminUrl::to(self::PATH . '/presets'),
             'presetToken' => Csrf::token(self::PRESET_TOKEN),
+            'timeZone' => $this->timeZones === null ? null : [
+                'current' => $this->timeZones->siteZone(),
+                'options' => $this->timeZones->options($this->timeZones->siteZone()),
+                'now' => $this->timeZones->nowIn($this->timeZones->siteZone()),
+                'storage' => $this->timeZones->storageZone(),
+                'token' => Csrf::token(self::TIME_ZONE_TOKEN),
+                'action' => AdminUrl::to(self::PATH . '/time-zone'),
+            ],
         ], $user, 'Archive settings', self::PATH, $this->flash->pull($request->cookies), $status);
     }
 }

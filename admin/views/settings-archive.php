@@ -35,6 +35,7 @@ use LumoraFiction\Helpers\Html;
 /** @var string $readingToken */
 /** @var string $readingAction */
 /** @var array{min: int, max: int} $wordLimits */
+/** @var array{current: string, options: list<array{value: string, label: string, group: string, selected: bool}>, now: string, storage: string, token: string, action: string}|null $timeZone */
 
 $modeHints = [
     'both' => 'Both kinds of story, with the fields each needs.',
@@ -175,6 +176,34 @@ $modeHints = [
 
     <p><button type="submit" class="lf-button">Save reading settings</button></p>
 </form>
+
+<?php if ($timeZone !== null): ?>
+    <form method="post" action="<?= Html::e($timeZone['action']) ?>" class="lf-form" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= Html::e($timeZone['token']) ?>">
+
+        <fieldset class="lf-card">
+            <legend>Time zone</legend>
+            <div class="lf-field">
+                <label for="time_zone">The site&rsquo;s time zone</label>
+                <select id="time_zone" name="time_zone" aria-describedby="time_zone_hint">
+                    <?php $open = null; ?>
+                    <?php foreach ($timeZone['options'] as $option): ?>
+                        <?php if ($option['group'] !== $open): ?>
+                            <?php if ($open !== null): ?></optgroup><?php endif; ?>
+                            <optgroup label="<?= Html::e($option['group']) ?>">
+                            <?php $open = $option['group']; ?>
+                        <?php endif; ?>
+                        <option value="<?= Html::e($option['value']) ?>"<?= $option['selected'] ? ' selected' : '' ?>><?= Html::e($option['label']) ?></option>
+                    <?php endforeach; ?>
+                    <?php if ($open !== null): ?></optgroup><?php endif; ?>
+                </select>
+                <p class="lf-hint" id="time_zone_hint"><?= Html::e($timeZone['now']) ?> Everyone is shown dates and times in this zone unless they choose their own under <strong>My account</strong>; it is also the zone of the maintenance schedule. Choosing a place (not an offset) keeps summer and winter time right. Dates already saved are not changed, only how they are shown<?= $timeZone['storage'] !== '' ? ' (they are kept in ' . Html::e($timeZone['storage']) . ', the zone this server uses)' : '' ?>. Feeds, exports and sitemaps carry their own offset and are not affected.</p>
+            </div>
+        </fieldset>
+
+        <p><button type="submit" class="lf-button">Save time zone</button></p>
+    </form>
+<?php endif; ?>
 
 <?php if ($catalogue !== []): ?>
     <section class="lf-card lf-presets" aria-labelledby="lf-presets-heading">

@@ -156,7 +156,7 @@ use LumoraFiction\Models\User;
                     <li>
                         <strong class="lf-activity__actor<?= $entry['system'] ? ' lf-activity__actor--system' : '' ?>"><?= Html::e($entry['actor']) ?></strong>
                         <?= Html::e($entry['text']) ?>
-                        <time datetime="<?= Html::e($entry['at']->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($entry['at']->format('j M Y, H:i')) ?></time>
+                        <time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($entry['at'], 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($entry['at'], 'j M Y, H:i')) ?></time>
                     </li>
                 <?php endforeach; ?>
             </ul>

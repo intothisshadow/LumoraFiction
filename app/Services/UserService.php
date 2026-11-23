@@ -20,6 +20,7 @@ namespace LumoraFiction\Services;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use LumoraFiction\Core\Admin\ColumnSort;
+use LumoraFiction\Core\Time\LocalTime;
 use LumoraFiction\Core\Database\Database;
 use LumoraFiction\Core\Security\PasswordPolicy;
 use LumoraFiction\Helpers\Slug;
@@ -485,7 +486,23 @@ final class UserService
             passwordChangedAt: $this->date($row['password_changed_at'] ?? null),
             createdAt: $this->date($row['created_at']) ?? new DateTimeImmutable(),
             publishingOverride: PublishingOverride::tryFrom((string) ($row['publishing_override'] ?? '')),
+            // A stored zone this PHP no longer knows counts as no choice, so the site's zone is used instead of an error.
+            timeZone: is_string($row['time_zone'] ?? null) && LocalTime::isValid($row['time_zone']) ? $row['time_zone'] : null,
         );
+    }
+
+    /**
+     * Saves a person's own time zone, or clears it with null so they follow the site's. An unknown name is refused.
+     */
+    public function setTimeZone(int $userId, ?string $zone): bool
+    {
+        if ($zone !== null && !LocalTime::isValid($zone)) {
+            return false;
+        }
+
+        $this->database->execute('UPDATE {prefix}users SET time_zone = :zone WHERE id = :id', ['zone' => $zone, 'id' => $userId]);
+
+        return true;
     }
 
     private function date(mixed $value): ?DateTimeImmutable

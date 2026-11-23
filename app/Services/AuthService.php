@@ -19,6 +19,7 @@ namespace LumoraFiction\Services;
 
 use InvalidArgumentException;
 use LumoraFiction\Core\Configuration;
+use LumoraFiction\Core\Time\LocalTime;
 use LumoraFiction\Core\Mail\Mailer;
 use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Core\Security\LoginThrottle;
@@ -228,6 +229,7 @@ final class AuthService
 
         $this->currentUser = null;
         $this->resolved = true;
+        LocalTime::person(null);
     }
 
     /**
@@ -265,6 +267,9 @@ final class AuthService
 
             return null;
         }
+
+        // From here on this request shows dates in the person's own time zone, when they chose one.
+        LocalTime::person($user->timeZone);
 
         return $this->currentUser = $user;
     }
@@ -448,6 +453,7 @@ final class AuthService
 
         $this->currentUser = $user;
         $this->resolved = true;
+        LocalTime::person($user->timeZone);
     }
 
     private function defaultRole(): UserRole

@@ -67,7 +67,7 @@ $query = static fn (int $number): string => ($parts = $sort->query() + ($number 
                     <td><?= Html::e($owners[$story->ownerId] ?? 'Unknown') ?></td>
                     <td><?= (int) $counts['total'] ?></td>
                     <td><?= number_format($story->wordCount) ?></td>
-                    <td><time datetime="<?= Html::e($story->updatedAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($story->updatedAt->format('Y-m-d H:i')) ?></time></td>
+                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'Y-m-d H:i')) ?></time></td>
                     <td class="lf-review-queue__actions">
                         <form method="post" action="<?= Html::e($reviewUrl . '/' . $story->id . '/approve') ?>" class="lf-inline-form">
                             <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">

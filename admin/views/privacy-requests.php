@@ -47,7 +47,7 @@ use LumoraFiction\Models\User;
         <dl class="lf-details-list">
             <dt>Role</dt><dd><?= Html::e($found->role->label()) ?></dd>
             <dt>Status</dt><dd><?= Html::e(ucfirst($found->status->value)) ?></dd>
-            <dt>Registered</dt><dd><?= Html::e($found->createdAt->format('Y-m-d')) ?></dd>
+            <dt>Registered</dt><dd><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($found->createdAt, 'Y-m-d')) ?></dd>
         </dl>
 
         <form method="post" action="<?= Html::e($exportUrl) ?>" class="lf-inline-form">

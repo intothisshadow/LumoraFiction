@@ -198,7 +198,7 @@ $active = array_filter(['story' => 'Story ' . $filters['story'], 'chapter' => 'C
                         <a href="<?= Html::e($listUrl . $query(['story' => $comment->storyId])) ?>"><?= Html::e($row['story_title']) ?></a><br>
                         <?= $row['chapter_number'] > 0 ? 'Chapter ' . (int) $row['chapter_number'] : 'Chapter removed' ?>
                     </td>
-                    <td><time datetime="<?= Html::e($comment->createdAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($comment->createdAt->format('Y-m-d H:i')) ?></time><?= $comment->wasEdited() ? '<br>edited' : '' ?></td>
+                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'Y-m-d H:i')) ?></time><?= $comment->wasEdited() ? '<br>edited' : '' ?></td>
                     <td><span class="lf-status<?= $statusClass($comment->status) ?>"><?= Html::e($comment->status->label()) ?></span></td>
                 </tr>
             <?php endforeach; ?>

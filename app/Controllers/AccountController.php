@@ -44,6 +44,7 @@ use LumoraFiction\Services\PrivacySettings;
 use LumoraFiction\Services\ReaderPreferences;
 use LumoraFiction\Services\RegistrationGuard;
 use LumoraFiction\Services\StoryFollowService;
+use LumoraFiction\Services\TimeZoneSettings;
 use LumoraFiction\Services\UserService;
 
 /**
@@ -70,7 +71,37 @@ final class AccountController
         private readonly StoryFollowService $follows,
         private readonly ?PrivacySettings $privacy = null,
         private readonly ?CommentService $comments = null,
+        private readonly ?TimeZoneSettings $timeZones = null,
     ) {
+    }
+
+    /**
+     * A person's own time zone, or back to the site's. An unknown name is refused and nothing changes.
+     *
+     * @param array<string, string> $params
+     */
+    public function updateTimeZone(array $params, Request $request): Response
+    {
+        $user = $this->auth->user($request->cookies);
+
+        if ($user === null) {
+            return $this->mustSignIn();
+        }
+
+        if (!$this->validToken($request, 'account_time_zone')) {
+            return $this->profilePage($request, $user, ['time_zone' => ['summary' => self::EXPIRED]], 400);
+        }
+
+        $zone = trim((string) $request->input('time_zone'));
+
+        // An empty choice means "use the site's time zone".
+        if (!$this->users->setTimeZone($user->id, $zone === '' ? null : $zone)) {
+            return $this->profilePage($request, $user, ['time_zone' => ['summary' => 'Choose a time zone from the list.']], 422);
+        }
+
+        $this->flash->add('success', $zone === '' ? 'You now see times in the site\'s time zone.' : 'Your time zone was saved.');
+
+        return Response::redirect(PublicUrl::account('profile'), 303);
     }
 
     /**
@@ -675,6 +706,14 @@ final class AccountController
         }
 
         $forms[] = $this->form('reader_preferences', PublicUrl::account('profile/reading'), 'Save reading preferences', $readingFields, 'Reading', $summary('reading'));
+
+        if ($this->timeZones !== null) {
+            $own = $user->timeZone ?? '';
+            $siteZone = $this->timeZones->siteZone();
+            $forms[] = $this->form('account_time_zone', PublicUrl::account('profile/time-zone'), 'Save time zone', [
+                $this->field('time_zone', 'Your time zone', 'select', '', '', 'Dates and times on the site are shown in this zone. Choose a place, such as Helsinki or New York, and summer and winter time stay right.', '', $this->timeZones->options($own, 'Use the site\'s time zone (' . $siteZone . ')')),
+            ], 'Time zone', $summary('time_zone'));
+        }
         if ($this->comments !== null && $this->comments->settings()->enabled()) {
             $prefs = $this->comments->preferences($user->id);
             $yesNo = static fn (bool $on): array => [['value' => 'yes', 'label' => 'Yes', 'selected' => $on], ['value' => 'no', 'label' => 'No', 'selected' => !$on]];

@@ -311,6 +311,10 @@ A news post is a staff announcement with its own table (`news_posts`), so no sto
 - Screens place the editor with `ContentEditor::render($user, 'content', $text, $storedFormat)`, inside their own `<form>`. It prints a textarea, a hidden `content_format` field to save with the text, Save draft and Publish buttons (replaceable with the `actions` option), and loads its scripts and styles from `admin/assets/`. The form must be wrapped in CSRF protection as usual.
 - The editor script calls `POST /admin/content/preview` and `POST /admin/content/convert`. Both answer JSON, need the `WriteStories` capability, and take a single-use token that every answer replaces. They store nothing.
 
+## Dates and time zones
+
+Stored dates are written and read in one fixed zone, the one PHP runs in, which is recorded once as `site.storage_timezone` and set with `date_default_timezone_set()` at start-up; never change PHP's default zone in a plugin, because every date already stored would then be read wrongly. What a person is shown goes through `LumoraFiction\Core\Time\LocalTime` instead: `LocalTime::format($stored, 'j F Y')` (or `LocalTime::of($stored)` for a date object) takes a stored string, a date object or a timestamp and returns it in the signed-in person's own zone, else the site's (`LocalTime::displayZone()`, `LocalTime::siteZone()`). Use it for every date printed to a person, and use `'c'` for the machine value of a `<time datetime>` so it carries its own offset. Do not use it for anything that is stored, compared, signed or sent elsewhere, and feeds and exports should keep writing their own offset. `LocalTime::isValid()` checks a zone name, and `TimeZoneSettings::options()` gives a grouped list for a select (each option has a `group`, which the bundled themes' `account-form` part draws as `optgroup`s).
+
 ## Public pages and themes
 
 Public pages are drawn by the active theme. How to write a theme, every template tag, and the data each view receives are in `THEME-DEVELOPMENT.md`; this section is for code that produces a page.

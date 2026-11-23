@@ -65,7 +65,7 @@ $empty = $stories === [] && $chapters === [];
                             <td><input type="checkbox" name="stories[]" value="<?= (int) $story->id ?>" id="story_<?= (int) $story->id ?>" aria-label="Select <?= Html::e($story->title) ?>"></td>
                             <th scope="row"><?= Html::e($story->title) ?></th>
                             <?php if ($all): ?><td><?= Html::e($owners[$story->ownerId] ?? 'Unknown') ?></td><?php endif; ?>
-                            <td><?= $story->trashedAt === null ? '' : '<time datetime="' . Html::e($story->trashedAt->format('Y-m-d\TH:i:s')) . '">' . Html::e($story->trashedAt->format('Y-m-d H:i')) . '</time>' ?></td>
+                            <td><?= $story->trashedAt === null ? '' : '<time datetime="' . Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->trashedAt, 'c')) . '">' . Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->trashedAt, 'Y-m-d H:i')) . '</time>' ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -90,7 +90,7 @@ $empty = $stories === [] && $chapters === [];
                             <td><input type="checkbox" name="chapters[]" value="<?= (int) $row['chapter']->id ?>" id="chapter_<?= (int) $row['chapter']->id ?>" aria-label="Select <?= Html::e($name) ?>"></td>
                             <th scope="row"><?= Html::e($name) ?></th>
                             <td><?= Html::e($row['story_title']) ?><?= $row['story_trashed'] ? ' <span class="lf-status lf-status--warning">in the trash</span>' : '' ?></td>
-                            <td><?= $row['chapter']->trashedAt === null ? '' : '<time datetime="' . Html::e($row['chapter']->trashedAt->format('Y-m-d\TH:i:s')) . '">' . Html::e($row['chapter']->trashedAt->format('Y-m-d H:i')) . '</time>' ?></td>
+                            <td><?= $row['chapter']->trashedAt === null ? '' : '<time datetime="' . Html::e(\LumoraFiction\Core\Time\LocalTime::format($row['chapter']->trashedAt, 'c')) . '">' . Html::e(\LumoraFiction\Core\Time\LocalTime::format($row['chapter']->trashedAt, 'Y-m-d H:i')) . '</time>' ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

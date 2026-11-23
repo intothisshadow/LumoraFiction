@@ -64,7 +64,7 @@ $statusClass = match ($person->status) {
             <tr><th scope="row">Role</th><td><?= Html::e($person->role->label()) ?></td></tr>
             <tr><th scope="row">Publishing</th><td><?= PublishingPolicy::allowsWriting($person->role) ? 'Can publish' : 'Reader only' ?><?= $person->role === UserRole::Author && !PublishingPolicy::allowsWriting($person->role) ? ' <span class="lf-hint">(the site lets only staff publish, so this account has a Reader&rsquo;s abilities for now)</span>' : '' ?></td></tr>
             <tr><th scope="row">Status</th><td><span class="lf-status<?= Html::e($statusClass) ?>"><?= Html::e(ucfirst($person->status->value)) ?></span></td></tr>
-            <tr><th scope="row">Joined</th><td><?= Html::e($person->createdAt->format('Y-m-d')) ?></td></tr>
+            <tr><th scope="row">Joined</th><td><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($person->createdAt, 'Y-m-d')) ?></td></tr>
             <tr><th scope="row">Email address</th><td><?= Html::e($person->email) ?> (<?= $person->emailVerifiedAt === null ? 'not confirmed' : 'confirmed' ?>)</td></tr>
             <tr>
                 <th scope="row">Public page</th>

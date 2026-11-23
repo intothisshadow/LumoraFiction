@@ -179,6 +179,8 @@ use LumoraFiction\Core\Theme\ReaderHead;
 use LumoraFiction\Controllers\PublicController;
 use LumoraFiction\Controllers\FollowController;
 use LumoraFiction\Controllers\KudosController;
+use LumoraFiction\Core\Time\LocalTime;
+use LumoraFiction\Services\TimeZoneSettings;
 use LumoraFiction\Core\Package\GitHubPackageSource;
 use LumoraFiction\Core\Plugin\PluginArchive;
 use LumoraFiction\Core\Plugin\PluginInstaller;
@@ -405,7 +407,14 @@ final class Kernel
 
         $router = new Router();
 
-        $config->registerDefaults(AuthService::DEFAULTS + ArchiveSettings::DEFAULTS + EditorSettings::DEFAULTS + TaxonomyService::DEFAULTS + ThemeSettings::DEFAULTS + PluginManager::DEFAULTS + SpamSettings::DEFAULTS + SecurityEventLog::DEFAULTS + SecuritySettings::DEFAULTS + SiteAlerts::DEFAULTS + RetentionSettings::DEFAULTS + NewsSettings::DEFAULTS + FrontPageSettings::DEFAULTS + DownloadSettings::DEFAULTS + FeedSettings::DEFAULTS + MaintenanceMode::DEFAULTS + UpdateChecker::DEFAULTS + PrivacySettings::DEFAULTS + InstallPingService::DEFAULTS + CacheSettings::DEFAULTS + CommentSettings::DEFAULTS + ThemeChoice::DEFAULTS + SearchSettings::DEFAULTS + FooterText::DEFAULTS + WholeStorySettings::DEFAULTS);
+        $config->registerDefaults(AuthService::DEFAULTS + ArchiveSettings::DEFAULTS + EditorSettings::DEFAULTS + TaxonomyService::DEFAULTS + ThemeSettings::DEFAULTS + PluginManager::DEFAULTS + SpamSettings::DEFAULTS + SecurityEventLog::DEFAULTS + SecuritySettings::DEFAULTS + SiteAlerts::DEFAULTS + RetentionSettings::DEFAULTS + NewsSettings::DEFAULTS + FrontPageSettings::DEFAULTS + DownloadSettings::DEFAULTS + FeedSettings::DEFAULTS + MaintenanceMode::DEFAULTS + UpdateChecker::DEFAULTS + PrivacySettings::DEFAULTS + InstallPingService::DEFAULTS + CacheSettings::DEFAULTS + CommentSettings::DEFAULTS + ThemeChoice::DEFAULTS + SearchSettings::DEFAULTS + FooterText::DEFAULTS + WholeStorySettings::DEFAULTS + TimeZoneSettings::DEFAULTS);
+
+        // The storage zone is the zone PHP runs in, recorded once so it can never drift, and set explicitly so every stored
+        // date keeps being read and written in the zone it always was. Only what a person is shown is converted.
+        $timeZones = new TimeZoneSettings($config, $database, new AuditLogService($database));
+        $storageZone = $timeZones->recordStorageZone();
+        date_default_timezone_set($storageZone);
+        LocalTime::configure($storageZone, $timeZones->siteZone());
 
         // Before any account is asked what it may do, since User::can() answers from this rule.
         PublishingPolicy::use(PublishingPolicy::modeOf($config));
@@ -635,7 +644,7 @@ final class Kernel
         $bookmarkPresenter = new BookmarkPresenter($bookmarks);
         $storyFollows = new StoryFollowService($kernel->database, $stories);
         $followPresenter = new FollowPresenter();
-        $account = new AccountController($kernel->themes, $kernel->auth, $kernel->users, $editorSettings, $flash, $kernel->config, $kernel->audit, $readerPreferences, $registrationGuard, $formGuard, $storyFollows, $kernel->privacy, $commentService);
+        $account = new AccountController($kernel->themes, $kernel->auth, $kernel->users, $editorSettings, $flash, $kernel->config, $kernel->audit, $readerPreferences, $registrationGuard, $formGuard, $storyFollows, $kernel->privacy, $commentService, new TimeZoneSettings($kernel->config, $kernel->database, $kernel->audit));
         $privacyPages = new PrivacyController($kernel->themes, $kernel->auth, $flash, $kernel->accountExporter ?? throw new \LogicException('Built at boot.'), $kernel->accountDeletion ?? throw new \LogicException('Built at boot.'), $kernel->privacy ?? throw new \LogicException('Built at boot.'), $kernel->audit);
         $kudosService = $kernel->kudos ?? throw new \LogicException('Built at boot.');
         $kudosPresenter = new KudosPresenter($kudosService);
@@ -714,6 +723,7 @@ final class Kernel
         $kernel->router->post(PublicUrl::PROFILE . '/password', $account->updatePassword(...), 'account.profile.password');
         $kernel->router->post(PublicUrl::PROFILE . '/editor', $account->updateEditor(...), 'account.profile.editor');
         $kernel->router->post(PublicUrl::READING, $account->updateReading(...), 'account.profile.reading');
+        $kernel->router->post(PublicUrl::TIME_ZONE, $account->updateTimeZone(...), 'account.profile.time_zone');
         $kernel->router->post(PublicUrl::COMMENT_PREFERENCES, $account->updateComments(...), 'account.profile.comments');
 
         // Route patterns never carry the install folder, so these are written out rather than built with PublicUrl::account().
@@ -833,7 +843,7 @@ final class Kernel
             $kernel->router,
             new AuthController($kernel->auth, $view, $flash),
             new DashboardController($kernel->auth, $view, $flash, $kernel->users, $kernel->audit, $alerts, $stories, $news, $maintenanceNotice, new ActivityDescriber(), $kernel->comments),
-            new ArchiveSettingsController($kernel->auth, $view, $flash, new ArchiveSettings($kernel->config, $kernel->database, $kernel->audit), new ClassificationPresets($kernel->database, $kernel->config, $taxonomy, $kernel->audit, __DIR__ . '/../Data/presets'), new WholeStorySettings($kernel->config, $kernel->database, $kernel->audit)),
+            new ArchiveSettingsController($kernel->auth, $view, $flash, new ArchiveSettings($kernel->config, $kernel->database, $kernel->audit), new ClassificationPresets($kernel->database, $kernel->config, $taxonomy, $kernel->audit, __DIR__ . '/../Data/presets'), new WholeStorySettings($kernel->config, $kernel->database, $kernel->audit), new TimeZoneSettings($kernel->config, $kernel->database, $kernel->audit)),
             new EditorSettingsController($kernel->auth, $view, $flash, $editorSettings),
             new ContentEditorController($kernel->auth, $renderer),
             new TermSuggestController($kernel->auth, $taxonomy),
@@ -900,6 +910,7 @@ final class Kernel
                 $themeCatalog,
                 $kernel->audit,
                 $version,
+                new TimeZoneSettings($kernel->config, $kernel->database, $kernel->audit),
             )),
             new SeriesController($kernel->auth, $view, $flash, $kernel->series ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config),
             new CollectionController($kernel->auth, $view, $flash, $kernel->collections ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config),

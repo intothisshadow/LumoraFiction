@@ -38,6 +38,7 @@
 | `retention` | `trash_days`, `revisions` (whole numbers) |
 | `search` | `discourage` (true/false) |
 | `reading` | `whole_story` (true/false: whether a story with several chapters can be read on one page), `whole_story_words` (5,000 to 500,000, a whole number), `kudos` (true/false: whether readers can leave kudos on stories; a file without it leaves the setting as it is) |
+| `time` | `zone` (the site's time zone as a place name this server knows, such as `Europe/Helsinki`; an offset such as `UTC+2` or an unknown name refuses the whole file) |
 | `footer` | `text` (text up to 2,000 characters, already trimmed, with `\n` line endings and no control characters: the text printed at the foot of every page; a file that carries it in another form is refused) |
 | `theme` | `active` (text: the folder name of an installed theme), `visitor_choice` (true/false), `visitor_themes` (list of installed theme folder names), `options` (the options of the theme in use, by name) |
 
