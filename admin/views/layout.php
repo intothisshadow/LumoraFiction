@@ -49,7 +49,7 @@ use LumoraFiction\Models\User;
         <p class="lf-admin__brand"><a href="<?= Html::e(AdminUrl::to()) ?>"><?= Html::e($siteName) ?></a> <span class="lf-admin__version">Lumora Fiction <?= Html::e($version) ?></span></p>
 
         <div class="lf-admin__tools">
-            <a class="lf-button lf-button--quiet lf-admin__site-link" href="<?= Html::e(AdminUrl::site()) ?>">View site</a>
+            <a class="lf-button lf-button--quiet lf-admin__site-link" href="<?= Html::e(AdminUrl::site()) ?>" target="_blank" rel="noopener">View site<span class="lf-visually-hidden"> (opens in a new tab)</span></a>
             <a class="lf-button lf-button--quiet lf-admin__account-link" href="<?= Html::e(AdminUrl::account()) ?>">My account</a>
             <?php if ($notificationCount !== null && $notificationCount > 0): ?>
                 <a class="lf-button lf-button--quiet lf-notification-link" href="<?= Html::e(AdminUrl::to('notifications')) ?>">Notifications<span class="lf-notification-link__count"> (<?= (int) $notificationCount ?>)</span></a>

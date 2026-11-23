@@ -118,7 +118,7 @@ $describe = static fn (string $name): string => ' aria-describedby="' . Html::e(
 <?php if ($page !== null): ?>
     <p>
         <a href="<?= Html::e($urls['preview']) ?>">Preview this page</a> &middot;
-        <?php if ($urls['public'] !== ''): ?><a href="<?= Html::e($urls['public']) ?>">View it on the site</a> &middot;<?php endif; ?>
+        <?php if ($urls['public'] !== ''): ?><a href="<?= Html::e($urls['public']) ?>" target="_blank" rel="noopener">View it on the site<span class="lf-visually-hidden"> (opens in a new tab)</span></a> &middot;<?php endif; ?>
         <a href="<?= Html::e($urls['delete']) ?>">Delete this page</a>
     </p>
 <?php endif; ?>

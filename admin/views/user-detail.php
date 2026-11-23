@@ -68,7 +68,7 @@ $statusClass = match ($person->status) {
             <tr><th scope="row">Email address</th><td><?= Html::e($person->email) ?> (<?= $person->emailVerifiedAt === null ? 'not confirmed' : 'confirmed' ?>)</td></tr>
             <tr>
                 <th scope="row">Public page</th>
-                <td><?php if ($publicUrl !== ''): ?><a href="<?= Html::e($publicUrl) ?>">View their author page</a><?php else: ?>None yet. It appears once they have published a story.<?php endif; ?></td>
+                <td><?php if ($publicUrl !== ''): ?><a href="<?= Html::e($publicUrl) ?>" target="_blank" rel="noopener">View their author page<span class="lf-visually-hidden"> (opens in a new tab)</span></a><?php else: ?>None yet. It appears once they have published a story.<?php endif; ?></td>
             </tr>
             <tr>
                 <th scope="row">Stories</th>

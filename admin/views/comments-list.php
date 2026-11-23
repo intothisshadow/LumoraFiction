@@ -188,7 +188,7 @@ $active = array_filter(['story' => 'Story ' . $filters['story'], 'chapter' => 'C
                             </details>
                         <?php endif; ?>
                         <p class="lf-comment-cell__links">
-                            <?php if ($row['published'] && $row['chapter_number'] > 0): ?><a href="<?= Html::e($chapterUrl($row)) ?>">View in context</a> &middot; <?php endif; ?>
+                            <?php if ($row['published'] && $row['chapter_number'] > 0): ?><a href="<?= Html::e($chapterUrl($row)) ?>" target="_blank" rel="noopener">View in context<span class="lf-visually-hidden"> (opens in a new tab)</span></a> &middot; <?php endif; ?>
                             <a href="<?= Html::e($listUrl . $query(['chapter' => $comment->chapterId])) ?>">This chapter</a>
                             <?php if ($isModerator): ?> &middot; <a href="<?= Html::e($listUrl . $query(['user' => $comment->userId])) ?>">This commenter</a><?php endif; ?>
                         </p>
