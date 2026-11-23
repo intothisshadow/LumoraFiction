@@ -36,6 +36,7 @@ final readonly class NewsPost
         public ?int $imageId = null,
         public string $imageAlt = '',
         public bool $imageDecorative = false,
+        public bool $allowComments = false,
     ) {
     }
 

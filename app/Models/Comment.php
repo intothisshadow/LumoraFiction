@@ -33,7 +33,14 @@ final readonly class Comment
         public ?DateTimeImmutable $editedAt = null,
         public ?int $parentId = null,
         public ?string $guestName = null,
+        public int $newsId = 0,
     ) {
+    }
+
+    /** A comment on a news post, which has no story or chapter. */
+    public function isOnNews(): bool
+    {
+        return $this->newsId > 0;
     }
 
     /** An imported guest review: owned by the importing account, shown under the guest's own name. */

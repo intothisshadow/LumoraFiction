@@ -164,6 +164,9 @@ final class NewsService
         $post = $this->manageable($actor, $id);
 
         $this->database->transaction(function () use ($actor, $post, $ipAddress): void {
+            // The project has no foreign keys, so the comments under the post and the reports against them go with it here.
+            $this->database->execute('DELETE r FROM {prefix}comment_reports r JOIN {prefix}comments m ON m.id = r.comment_id WHERE m.news_id = :id', ['id' => $post->id]);
+            $this->database->execute('DELETE FROM {prefix}comments WHERE news_id = :id', ['id' => $post->id]);
             $this->database->execute('DELETE FROM {prefix}news_posts WHERE id = :id', ['id' => $post->id]);
             $this->audit->record($actor->id, 'news.delete', 'news_post', (string) $post->id, ['state' => $post->state->value], $ipAddress);
         });
@@ -335,6 +338,26 @@ final class NewsService
         $this->requireStaff($actor);
 
         return $this->find($id) ?? throw new NewsPermissionException('That news post is not available.');
+    }
+
+    /**
+     * The post's own switch for comments. It only matters while the site switch is on, and switching it off keeps the
+     * comments already made.
+     *
+     * @throws NewsPermissionException when the person may not manage news or the post does not exist
+     */
+    public function setAllowComments(User $actor, int $id, bool $allow, string $ipAddress = ''): void
+    {
+        $post = $this->manageable($actor, $id);
+
+        if ($post->allowComments === $allow) {
+            return;
+        }
+
+        $this->database->transaction(function () use ($actor, $post, $allow, $ipAddress): void {
+            $this->database->execute('UPDATE {prefix}news_posts SET allow_comments = :allow WHERE id = :id', ['allow' => $allow ? 1 : 0, 'id' => $post->id]);
+            $this->audit->record($actor->id, 'news.comments', 'news_post', (string) $post->id, ['allowed' => $allow], $ipAddress);
+        });
     }
 
     public function findPublicBySlug(string $slug): ?NewsPost
@@ -575,6 +598,7 @@ final class NewsService
             imageId: isset($row['image_id']) ? (int) $row['image_id'] : null,
             imageAlt: (string) ($row['image_alt'] ?? ''),
             imageDecorative: (int) ($row['image_decorative'] ?? 0) === 1,
+            allowComments: (int) ($row['allow_comments'] ?? 0) === 1,
         );
     }
 }

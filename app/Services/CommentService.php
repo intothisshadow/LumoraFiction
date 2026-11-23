@@ -222,6 +222,67 @@ final class CommentService
      */
     public function post(User $user, int $chapterId, string $body, string $ipAddress = '', bool $suspectedSpam = false, ?int $parentId = null): array
     {
+        $moderation = $this->assertMayPost($user);
+        $target = $this->target($chapterId);
+
+        if ($target === null) {
+            throw new CommentException('That chapter is not open for comments.');
+        }
+
+        if ($this->isClosed($target['story_id'], $target['chapter_id'])) {
+            throw new CommentException('Comments are turned off here.');
+        }
+
+        return $this->store($user, $moderation, $target + ['news_id' => 0], $body, $suspectedSpam, $parentId);
+    }
+
+    /**
+     * Posts a comment under a news post, through the same checks, spam guard result, approval rule and one-level reply rule as
+     * a chapter comment. Nothing is stored for a post readers cannot comment on (a draft, one with comments switched off, or
+     * news comments switched off for the site), whatever the request says.
+     *
+     * @return array{comment: Comment, held: bool, spam: bool}
+     * @throws CommentException with a sentence fit to show
+     */
+    public function postOnNews(User $user, int $newsId, string $body, string $ipAddress = '', bool $suspectedSpam = false, ?int $parentId = null): array
+    {
+        $moderation = $this->assertMayPost($user);
+        $news = $this->newsTarget($newsId);
+
+        if ($news === null) {
+            throw new CommentException('That news post is not open for comments.');
+        }
+
+        return $this->store($user, $moderation, ['story_id' => 0, 'chapter_id' => 0, 'news_id' => $news['news_id'], 'owner_id' => $news['owner_id']], $body, $suspectedSpam, $parentId);
+    }
+
+    /**
+     * The news post a comment may go under, or null when it is not open for comments: the post is a draft or missing, the
+     * post's own switch is off, or comments on news are off for the site (the news feature, the comments feature or the news
+     * comments switch).
+     *
+     * @return array{news_id: int, owner_id: int, title: string, slug: string}|null owner_id is the post's author
+     */
+    public function newsTarget(int $newsId): ?array
+    {
+        if ($newsId < 1 || !$this->settings->newsOpen()) {
+            return null;
+        }
+
+        $row = $this->database->fetchOne(
+            "SELECT id, author_id, title, slug FROM {prefix}news_posts WHERE id = :id AND publication_state = 'published' AND allow_comments = 1",
+            ['id' => $newsId],
+        );
+
+        return $row === null ? null : ['news_id' => (int) $row['id'], 'owner_id' => (int) $row['author_id'], 'title' => (string) $row['title'], 'slug' => (string) $row['slug']];
+    }
+
+    /**
+     * @return string the account's moderation setting, which the caller needs to decide whether a comment is held
+     * @throws CommentException
+     */
+    private function assertMayPost(User $user): string
+    {
         if (!$this->settings->enabled()) {
             throw new CommentException('Comments are turned off on this site.');
         }
@@ -236,18 +297,20 @@ final class CommentService
             throw new CommentException('Comments from your account are switched off.');
         }
 
-        $target = $this->target($chapterId);
+        return $moderation;
+    }
 
-        if ($target === null) {
-            throw new CommentException('That chapter is not open for comments.');
-        }
-
-        if ($this->isClosed($target['story_id'], $target['chapter_id'])) {
-            throw new CommentException('Comments are turned off here.');
-        }
-
+    /**
+     * The one place a comment is stored, whatever it is attached to.
+     *
+     * @param array{story_id: int, chapter_id: int, news_id: int, owner_id: int} $target
+     * @return array{comment: Comment, held: bool, spam: bool}
+     * @throws CommentException
+     */
+    private function store(User $user, string $moderation, array $target, string $body, bool $suspectedSpam, ?int $parentId): array
+    {
         if ($parentId !== null) {
-            $this->assertCanReplyTo($parentId, $target['chapter_id']);
+            $this->assertCanReplyTo($parentId, $target['chapter_id'], $target['news_id']);
         }
 
         $body = $this->cleanBody($body);
@@ -258,14 +321,14 @@ final class CommentService
         }
 
         $this->assertNotFlooding($user->id);
-        $this->assertNotDuplicate($user->id, $chapterId, $body);
+        $this->assertNotDuplicate($user->id, $target['chapter_id'], $body, $target['news_id']);
 
         $status = $this->statusFor($user, $target['owner_id'], $moderation, $suspectedSpam);
         $now = new DateTimeImmutable();
 
         $id = $this->database->insertGetId(
-            'INSERT INTO {prefix}comments (story_id, chapter_id, user_id, parent_id, body, status, report_count, created_at) VALUES (:story, :chapter, :user, :parent, :body, :status, 0, :created)',
-            ['story' => $target['story_id'], 'chapter' => $target['chapter_id'], 'user' => $user->id, 'parent' => $parentId, 'body' => $body, 'status' => $status->value, 'created' => $now->format('Y-m-d H:i:s')],
+            'INSERT INTO {prefix}comments (story_id, chapter_id, news_id, user_id, parent_id, body, status, report_count, created_at) VALUES (:story, :chapter, :news, :user, :parent, :body, :status, 0, :created)',
+            ['story' => $target['story_id'], 'chapter' => $target['chapter_id'], 'news' => $target['news_id'], 'user' => $user->id, 'parent' => $parentId, 'body' => $body, 'status' => $status->value, 'created' => $now->format('Y-m-d H:i:s')],
         );
         $comment = $this->find((int) $id) ?? throw new CommentException('The comment could not be saved.');
 
@@ -329,7 +392,7 @@ final class CommentService
     /**
      * @throws CommentException with the same plain sentence whatever is wrong, so a hand-made request learns nothing about a hidden comment
      */
-    private function assertCanReplyTo(int $parentId, int $chapterId): void
+    private function assertCanReplyTo(int $parentId, int $chapterId, int $newsId = 0): void
     {
         if (!$this->settings->repliesAllowed()) {
             throw new CommentException('Replies are turned off on this site.');
@@ -337,8 +400,8 @@ final class CommentService
 
         $parent = $this->find($parentId);
 
-        // A reply is only ever made to a published top-level comment on this same chapter.
-        if ($parent === null || $parent->chapterId !== $chapterId || !$this->isReplyable($parent)) {
+        // A reply is only ever made to a published top-level comment on this same chapter, or this same news post.
+        if ($parent === null || $parent->chapterId !== $chapterId || $parent->newsId !== $newsId || !$this->isReplyable($parent)) {
             throw new CommentException('That comment cannot be replied to.');
         }
     }
@@ -381,6 +444,11 @@ final class CommentService
     {
         if ($actor->id === $comment->userId) {
             return true;
+        }
+
+        // A news post belongs to the site and not to one writer, so only the comment moderators may remove its comments.
+        if ($comment->isOnNews()) {
+            return $this->isModerator($actor);
         }
 
         $owner = $this->database->fetchColumn('SELECT owner_id FROM {prefix}stories WHERE id = :id', ['id' => $comment->storyId]);
@@ -454,7 +522,7 @@ final class CommentService
         }
 
         $rows = $this->database->fetchAll(
-            'SELECT c.* FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id WHERE c.id IN (' . $marks . ')' . $scope,
+            'SELECT c.* FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id WHERE c.id IN (' . $marks . ')' . $scope,
             $params,
         );
         $comments = array_map($this->hydrate(...), $rows);
@@ -525,7 +593,7 @@ final class CommentService
 
         $comment = $this->find($commentId);
 
-        if ($comment === null || $comment->status !== CommentStatus::Published || $this->target($comment->chapterId) === null) {
+        if ($comment === null || $comment->status !== CommentStatus::Published || ($comment->isOnNews() ? $this->newsTarget($comment->newsId) : $this->target($comment->chapterId)) === null) {
             throw new CommentException('That comment is not available.');
         }
 
@@ -682,17 +750,17 @@ final class CommentService
         return $items;
     }
 
-    public function countVisible(int $chapterId, int $storyOwnerId, ?User $viewer): int
+    public function countVisible(int $chapterId, int $storyOwnerId, ?User $viewer, int $newsId = 0): int
     {
-        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer);
+        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer, $newsId);
 
         return (int) $this->database->fetchColumn('SELECT COUNT(*) FROM {prefix}comments c WHERE ' . $where, $params);
     }
 
     /** Top-level comments a viewer sees, which is what a page of threads is counted in. */
-    public function countThreads(int $chapterId, int $storyOwnerId, ?User $viewer): int
+    public function countThreads(int $chapterId, int $storyOwnerId, ?User $viewer, int $newsId = 0): int
     {
-        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer);
+        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer, $newsId);
 
         return (int) $this->database->fetchColumn('SELECT COUNT(*) FROM {prefix}comments c WHERE c.parent_id IS NULL AND ' . $where, $params);
     }
@@ -703,9 +771,9 @@ final class CommentService
      *
      * @return list<array{comment: Comment, name: string, is_author: bool, pending: bool, replies: list<array{comment: Comment, name: string, is_author: bool, pending: bool}>}>
      */
-    public function threadsForChapter(int $chapterId, int $storyOwnerId, ?User $viewer, int $limit, int $offset): array
+    public function threadsForChapter(int $chapterId, int $storyOwnerId, ?User $viewer, int $limit, int $offset, int $newsId = 0): array
     {
-        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer);
+        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer, $newsId);
         $rows = $this->database->fetchAll(
             'SELECT c.*, u.display_name FROM {prefix}comments c LEFT JOIN {prefix}users u ON u.id = c.user_id WHERE c.parent_id IS NULL AND ' . $where
             . ' ORDER BY c.created_at, c.id LIMIT ' . max(1, min(100, $limit)) . ' OFFSET ' . max(0, $offset),
@@ -740,9 +808,49 @@ final class CommentService
     }
 
     /**
+     * One page of conversations under a news post, in the same shape as a chapter's. The post's author counts as "the
+     * writer" for the label and for seeing comments held for approval, as the story's writer does under a chapter.
+     *
+     * @return list<array{comment: Comment, name: string, is_author: bool, pending: bool, replies: list<array{comment: Comment, name: string, is_author: bool, pending: bool}>}>
+     */
+    public function threadsForNews(int $newsId, int $postAuthorId, ?User $viewer, int $limit, int $offset): array
+    {
+        return $newsId < 1 ? [] : $this->threadsForChapter(0, $postAuthorId, $viewer, $limit, $offset, $newsId);
+    }
+
+    public function countThreadsForNews(int $newsId, int $postAuthorId, ?User $viewer): int
+    {
+        return $newsId < 1 ? 0 : $this->countThreads(0, $postAuthorId, $viewer, $newsId);
+    }
+
+    /**
+     * Published comments on each of several news posts in one query, for a list that shows a count.
+     *
+     * @param list<int> $newsIds
+     * @return array<int, int> post id => published comments, 0 for a post with none
+     */
+    public function countsForNews(array $newsIds): array
+    {
+        $newsIds = array_values(array_unique(array_filter($newsIds, static fn (int $id): bool => $id > 0)));
+        $counts = array_fill_keys($newsIds, 0);
+
+        if ($newsIds === []) {
+            return $counts;
+        }
+
+        [$marks, $params] = $this->marks($newsIds, 'news_');
+
+        foreach ($this->database->fetchAll("SELECT c.news_id, COUNT(*) AS total FROM {prefix}comments c WHERE c.status = 'published' AND " . self::LIVE_THREAD . ' AND c.news_id IN (' . $marks . ') GROUP BY c.news_id', $params) as $row) {
+            $counts[(int) $row['news_id']] = (int) $row['total'];
+        }
+
+        return $counts;
+    }
+
+    /**
      * Which page of threads holds a top-level comment, so a link to a reply lands on the right page.
      */
-    public function threadPage(int $parentId, int $chapterId, int $storyOwnerId, ?User $viewer): int
+    public function threadPage(int $parentId, int $chapterId, int $storyOwnerId, ?User $viewer, int $newsId = 0): int
     {
         $parent = $this->find($parentId);
 
@@ -750,7 +858,7 @@ final class CommentService
             return 1;
         }
 
-        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer);
+        [$where, $params] = $this->publicWhere($chapterId, $storyOwnerId, $viewer, $newsId);
         $params['before_created'] = $parent->createdAt->format('Y-m-d H:i:s');
         $params['before_id'] = $parent->id;
         $before = (int) $this->database->fetchColumn(
@@ -830,7 +938,7 @@ final class CommentService
      * Comments a person may see in the moderation list, with the story, chapter and commenter beside each.
      *
      * @param array{status?: string, story?: int, chapter?: int, user?: int, from?: string, to?: string, q?: string} $filters
-     * @return list<array{comment: Comment, story_title: string, story_slug: string, owner_id: int, chapter_number: int, chapter_title: string, commenter: string, commenter_status: string, published: bool, parent_commenter: string}>
+     * @return list<array{comment: Comment, story_title: string, story_slug: string, news_title: string, news_slug: string, owner_id: int, chapter_number: int, chapter_title: string, commenter: string, commenter_status: string, published: bool, parent_commenter: string}>
      */
     public function search(User $actor, array $filters, int $limit, int $offset): array
     {
@@ -839,8 +947,9 @@ final class CommentService
         $rows = $this->database->fetchAll(
             'SELECT c.*, s.title AS story_title, s.slug AS story_slug, s.owner_id, ch.number AS chapter_number, ch.title AS chapter_title,
                     u.display_name AS commenter, u.status AS commenter_status, pu.display_name AS parent_commenter, pc.guest_name AS parent_guest,
-                    (s.publication_state = \'published\' AND ch.publication_state = \'published\') AS is_public
-             FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id
+                    np.title AS news_title, np.slug AS news_slug,
+                    (CASE WHEN c.news_id > 0 THEN np.publication_state = \'published\' ELSE (s.publication_state = \'published\' AND ch.publication_state = \'published\') END) AS is_public
+             FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id LEFT JOIN {prefix}news_posts np ON np.id = c.news_id
              LEFT JOIN {prefix}chapters ch ON ch.id = c.chapter_id LEFT JOIN {prefix}users u ON u.id = c.user_id
              LEFT JOIN {prefix}comments pc ON pc.id = c.parent_id LEFT JOIN {prefix}users pu ON pu.id = pc.user_id
              WHERE ' . $where . ' ORDER BY c.created_at DESC, c.id DESC LIMIT ' . max(1, min(100, $limit)) . ' OFFSET ' . max(0, $offset),
@@ -851,9 +960,12 @@ final class CommentService
         foreach ($rows as $row) {
             $result[] = [
                 'comment' => $this->hydrate($row),
-                'story_title' => (string) $row['story_title'],
-                'story_slug' => (string) $row['story_slug'],
-                'owner_id' => (int) $row['owner_id'],
+                'story_title' => (string) ($row['story_title'] ?? ''),
+                'story_slug' => (string) ($row['story_slug'] ?? ''),
+                // A news comment has no story: the screen labels it with the post it is under.
+                'news_title' => (string) ($row['news_title'] ?? ''),
+                'news_slug' => (string) ($row['news_slug'] ?? ''),
+                'owner_id' => (int) ($row['owner_id'] ?? 0),
                 'chapter_number' => (int) ($row['chapter_number'] ?? 0),
                 'chapter_title' => (string) ($row['chapter_title'] ?? ''),
                 'commenter' => self::shownName($row + ['display_name' => $row['commenter'] ?? '']),
@@ -874,7 +986,7 @@ final class CommentService
         [$where, $params] = $this->adminWhere($actor, $filters);
 
         return (int) $this->database->fetchColumn(
-            'SELECT COUNT(*) FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id WHERE ' . $where,
+            'SELECT COUNT(*) FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id WHERE ' . $where,
             $params,
         );
     }
@@ -891,7 +1003,7 @@ final class CommentService
 
         return array_map(
             static fn (array $row): int => (int) $row['id'],
-            $this->database->fetchAll('SELECT c.id FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id WHERE ' . $where . ' ORDER BY c.created_at DESC, c.id DESC LIMIT ' . max(1, $limit), $params),
+            $this->database->fetchAll('SELECT c.id FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id WHERE ' . $where . ' ORDER BY c.created_at DESC, c.id DESC LIMIT ' . max(1, $limit), $params),
         );
     }
 
@@ -911,7 +1023,7 @@ final class CommentService
                     COALESCE(SUM(c.status = 'hidden'), 0) AS hidden,
                     COALESCE(SUM(c.status = 'spam'), 0) AS spam,
                     COALESCE(SUM(c.report_count > 0), 0) AS reported
-             FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id WHERE " . $where,
+             FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id WHERE " . $where,
             $params,
         ) ?? [];
 
@@ -935,7 +1047,7 @@ final class CommentService
         [$where, $params] = $this->adminWhere($actor, []);
 
         return (int) $this->database->fetchColumn(
-            "SELECT COUNT(*) FROM {prefix}comments c JOIN {prefix}stories s ON s.id = c.story_id WHERE (c.status = 'pending' OR (c.report_count > 0 AND c.status = 'published')) AND " . $where,
+            "SELECT COUNT(*) FROM {prefix}comments c LEFT JOIN {prefix}stories s ON s.id = c.story_id WHERE (c.status = 'pending' OR (c.report_count > 0 AND c.status = 'published')) AND " . $where,
             $params,
         );
     }
@@ -1079,14 +1191,17 @@ final class CommentService
     public function exportFor(int $userId): array
     {
         $rows = $this->database->fetchAll(
-            'SELECT c.*, s.title AS story_title, ch.number AS chapter_number FROM {prefix}comments c
+            'SELECT c.*, s.title AS story_title, ch.number AS chapter_number, np.title AS news_title FROM {prefix}comments c
              LEFT JOIN {prefix}stories s ON s.id = c.story_id LEFT JOIN {prefix}chapters ch ON ch.id = c.chapter_id
+             LEFT JOIN {prefix}news_posts np ON np.id = c.news_id
              WHERE c.user_id = :user ORDER BY c.id',
             ['user' => $userId],
         );
 
         return array_map(static fn (array $row): array => [
             'story' => (string) ($row['story_title'] ?? ''),
+            // The post a news comment is under; empty for a story comment.
+            'news_post' => (string) ($row['news_title'] ?? ''),
             'chapter' => (int) ($row['chapter_number'] ?? 0),
             'status' => (string) $row['status'],
             'posted' => (string) $row['created_at'],
@@ -1132,11 +1247,11 @@ final class CommentService
     /**
      * @throws CommentException
      */
-    private function assertNotDuplicate(int $userId, int $chapterId, string $body): void
+    private function assertNotDuplicate(int $userId, int $chapterId, string $body, int $newsId = 0): void
     {
         $since = date('Y-m-d H:i:s', time() - self::DUPLICATE_WINDOW_MINUTES * 60);
 
-        if ((int) $this->database->fetchColumn('SELECT COUNT(*) FROM {prefix}comments WHERE user_id = :user AND chapter_id = :chapter AND body = :body AND created_at >= :since', ['user' => $userId, 'chapter' => $chapterId, 'body' => $body, 'since' => $since]) > 0) {
+        if ((int) $this->database->fetchColumn('SELECT COUNT(*) FROM {prefix}comments WHERE user_id = :user AND chapter_id = :chapter AND news_id = :news AND body = :body AND created_at >= :since', ['user' => $userId, 'chapter' => $chapterId, 'news' => $newsId, 'body' => $body, 'since' => $since]) > 0) {
             throw new CommentException('You already posted that comment.');
         }
     }
@@ -1144,9 +1259,10 @@ final class CommentService
     /**
      * @return array{0: string, 1: array<string, mixed>}
      */
-    private function publicWhere(int $chapterId, int $storyOwnerId, ?User $viewer): array
+    private function publicWhere(int $chapterId, int $storyOwnerId, ?User $viewer, int $newsId = 0): array
     {
-        $params = ['chapter' => $chapterId];
+        // A comment belongs to one chapter or one news post, never both, and a chapter or post number is always positive.
+        $params = $newsId > 0 ? ['news' => $newsId] : ['chapter' => $chapterId];
         $visible = "c.status = 'published'";
 
         if ($viewer !== null) {
@@ -1158,7 +1274,7 @@ final class CommentService
             }
         }
 
-        return ['c.chapter_id = :chapter AND ' . $visible . ' AND ' . self::LIVE_THREAD, $params];
+        return [($newsId > 0 ? 'c.news_id = :news' : 'c.chapter_id = :chapter') . ' AND ' . $visible . ' AND ' . self::LIVE_THREAD, $params];
     }
 
     /**
@@ -1269,6 +1385,7 @@ final class CommentService
             editedAt: $row['edited_at'] === null ? null : new DateTimeImmutable((string) $row['edited_at']),
             parentId: ($row['parent_id'] ?? null) === null ? null : (int) $row['parent_id'],
             guestName: is_string($row['guest_name'] ?? null) && $row['guest_name'] !== '' ? $row['guest_name'] : null,
+            newsId: (int) ($row['news_id'] ?? 0),
         );
     }
 }

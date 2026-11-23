@@ -63,6 +63,16 @@ final class CommentSettings
         return $value === self::TRUST_OPEN ? self::TRUST_OPEN : self::TRUST_FIRST_HELD;
     }
 
+    /**
+     * Whether comments on news posts are open on this site: the comments feature, the news feature and the news comments
+     * switch are all on. It is off until an Administrator switches it on, so no site starts taking them unasked. A post's
+     * own switch is checked on top of this.
+     */
+    public function newsOpen(): bool
+    {
+        return $this->enabled() && NewsSettings::enabled($this->config) && $this->config->setting('news.comments', false) === true;
+    }
+
     /** Whether a person may answer a comment directly. Off keeps replies already made, shown in the flat list. */
     public function repliesAllowed(): bool
     {

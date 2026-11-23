@@ -461,9 +461,9 @@ final class SettingsTransfer
             ],
             'news' => [
                 'label' => 'News',
-                'fields' => ['enabled' => 'bool', 'home_count' => 'int'],
+                'fields' => ['enabled' => 'bool', 'home_count' => 'int', 'comments' => 'bool'],
                 'current' => fn (): array => $this->news->current(),
-                'validate' => fn (array $in): array => $this->news->validate(['enabled' => $in['enabled'], 'home_count' => (string) $in['home_count']]),
+                'validate' => fn (array $in): array => $this->news->validate(['enabled' => $in['enabled'], 'home_count' => (string) $in['home_count'], 'comments' => (bool) $in['comments']]),
                 'save' => function (array $values, User $actor, string $ip): void {
                     $this->news->save($values, $actor, $ip);
                 },
