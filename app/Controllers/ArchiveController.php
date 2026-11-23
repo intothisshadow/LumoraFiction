@@ -336,6 +336,7 @@ final class ArchiveController
             $data['story']['end_notes'] = !$whole['truncated'] && $story->workStatus === WorkStatus::Completed ? $story->endNotes : '';
             $data['whole'] = $whole + ['back_url' => PublicUrl::storyByChapters($story->slug)];
             $data += $this->readerData($user, $story, null, $request->cookies, $user !== null && $this->follows->isFollowing($user, $story->id));
+            $data += $this->groupings($story);
             $data['downloads'] = $this->downloadPresenter?->menu($story) ?? [];
 
             // One view of the story, however many chapters it prints, so a plugin that counts views counts one.
@@ -424,6 +425,7 @@ final class ArchiveController
 
             $data += $this->readerData($user, $story, $chapter, $request->cookies, $user !== null && $this->follows->isFollowing($user, $story->id));
             $data['whole_link'] = $this->wholeLink($story, $chapters);
+            $data += $this->groupings($story);
             $data['comments'] =$this->comments?->forChapterId($user, $chapter->id, $this->commentPage($request), PublicUrl::chapter($story->slug, $chapter->number)) ?? [];
             $answered = $this->addKudos($data, $story, $user, $request, (string) $chapter->number);
 
@@ -622,7 +624,8 @@ final class ArchiveController
         if ($this->series !== null && GroupingSettings::seriesEnabled($this->config)) {
             $part = $this->series->partOf($story);
 
-            if ($part !== null) {
+            // A series with only this one public story has nothing to say, so no "Part 1 of 1" here or on a card.
+            if ($part !== null && $part['total'] > 1) {
                 $series = [
                     'title' => $part['series']->title,
                     'url' => PublicUrl::series($part['series']->slug),
@@ -1087,8 +1090,8 @@ final class ArchiveController
      */
     private function cards(array $stories, array $profiles): array
     {
-        // Two queries for the whole page, however many cards it draws.
-        $facts = (new StoryCardFacts($this->chapters, $this->taxonomy))->for(array_map(static fn (Story $story): int => $story->id, $stories));
+        // The same few queries for the whole page, however many cards it draws.
+        $facts = (new StoryCardFacts($this->chapters, $this->taxonomy, $this->series, $this->collections, $this->config))->for(array_map(static fn (Story $story): int => $story->id, $stories));
 
         return array_map(function (Story $story) use ($profiles, $facts): array {
             $profile = $profiles[$story->ownerId] ?? ['display_name' => '', 'slug' => ''];
@@ -1100,6 +1103,7 @@ final class ArchiveController
                 PublicUrl::story($story->slug),
                 $facts[$story->id]['chapters'] ?? 0,
                 $facts[$story->id]['terms'] ?? [],
+                $facts[$story->id]['groupings'] ?? [],
             );
         }, $stories);
     }

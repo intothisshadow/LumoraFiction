@@ -39,6 +39,18 @@ $meta = array_filter([
         <?php if (($story['author'] ?? '') !== ''): ?>
             <p class="lf-story-card__byline">by <?php if (($story['author_url'] ?? '') !== ''): ?><a href="<?= lf_e($story['author_url']) ?>"><?= lf_e($story['author']) ?></a><?php else: ?><?= lf_e($story['author']) ?><?php endif; ?></p>
         <?php endif; ?>
+        <?php $series = is_array($story['series'] ?? null) ? $story['series'] : []; ?>
+        <?php $collections = is_array($story['collections'] ?? null) ? $story['collections'] : []; ?>
+        <?php if (($series['title'] ?? '') !== '' || $collections !== []): ?>
+            <p class="lf-story-card__groupings">
+                <?php if (($series['title'] ?? '') !== ''): ?>
+                    <span class="lf-story-card__series"><?= lf_e($series['label'] ?? '') ?> in <a href="<?= lf_e($series['url'] ?? '') ?>"><?= lf_e($series['title']) ?></a></span>
+                <?php endif; ?>
+                <?php if ($collections !== []): ?>
+                    <span class="lf-story-card__collections"><?= count($collections) === 1 ? 'In the collection' : 'In the collections' ?> <?php foreach (array_slice($collections, 0, 2) as $index => $collection): ?><?= $index > 0 ? ', ' : '' ?><a href="<?= lf_e($collection['url'] ?? '') ?>"><?= lf_e($collection['title'] ?? '') ?></a><?php endforeach; ?><?php if (count($collections) > 2): ?> and <?= count($collections) - 2 ?> more<?php endif; ?></span>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <?php if ($meta !== []): ?>
             <p class="lf-story-card__meta"><?= lf_e(implode(' · ', $meta)) ?></p>
         <?php endif; ?>

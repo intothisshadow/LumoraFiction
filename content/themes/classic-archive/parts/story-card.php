@@ -66,6 +66,18 @@ $stats = [
         <?php if (($story['author'] ?? '') !== ''): ?>
             <p class="lf-story-card__byline">by <?php if (($story['author_url'] ?? '') !== ''): ?><a href="<?= lf_e($story['author_url']) ?>"><?= lf_e($story['author']) ?></a><?php else: ?><?= lf_e($story['author']) ?><?php endif; ?></p>
         <?php endif; ?>
+        <?php $series = is_array($story['series'] ?? null) ? $story['series'] : []; ?>
+        <?php $collections = is_array($story['collections'] ?? null) ? $story['collections'] : []; ?>
+        <?php if (($series['title'] ?? '') !== '' || $collections !== []): ?>
+            <p class="lf-story-card__groupings">
+                <?php if (($series['title'] ?? '') !== ''): ?>
+                    <span class="lf-story-card__series"><?= lf_e($series['label'] ?? '') ?> in <a href="<?= lf_e($series['url'] ?? '') ?>"><?= lf_e($series['title']) ?></a></span>
+                <?php endif; ?>
+                <?php if ($collections !== []): ?>
+                    <span class="lf-story-card__collections"><?= count($collections) === 1 ? 'In the collection' : 'In the collections' ?> <?php foreach (array_slice($collections, 0, 2) as $index => $collection): ?><?= $index > 0 ? ', ' : '' ?><a href="<?= lf_e($collection['url'] ?? '') ?>"><?= lf_e($collection['title'] ?? '') ?></a><?php endforeach; ?><?php if (count($collections) > 2): ?> and <?= count($collections) - 2 ?> more<?php endif; ?></span>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <?php foreach ($fandoms as $group): ?>
             <p class="lf-story-card__fandoms"><?php foreach (is_array($group['terms'] ?? null) ? $group['terms'] : [] as $index => $term): ?><?= $index > 0 ? ', ' : '' ?><?php if (($term['url'] ?? '') !== ''): ?><a class="lf-story-card__term" href="<?= lf_e($term['url']) ?>"><?= lf_e($term['name'] ?? '') ?></a><?php else: ?><span class="lf-story-card__term"><?= lf_e($term['name'] ?? '') ?></span><?php endif; ?><?php endforeach; ?><?php if ((int) ($group['more'] ?? 0) > 0): ?> <span class="lf-story-card__term-more">and <?= (int) $group['more'] ?> more</span><?php endif; ?></p>
         <?php endforeach; ?>

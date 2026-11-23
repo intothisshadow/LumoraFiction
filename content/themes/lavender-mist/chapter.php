@@ -24,6 +24,7 @@ lf_get_header();
         <h1 class="lf-chapter__title"><?php lf_field('chapter.title'); ?></h1>
         <?php lf_feed_link(); ?>
         <p class="lf-chapter__meta"><?php if (lf_has('chapter.total')): ?>Chapter <?php lf_field('chapter.position'); ?> of <?php lf_field('chapter.total'); ?><?php else: ?>Chapter <?php lf_field('chapter.number'); ?><?php endif; ?> &middot; <?php lf_field('chapter.words'); ?> words</p>
+        <?php lf_part('story-groupings'); ?>
     </header>
 
     <?php lf_part('chapter-nav', ['label' => 'Chapters, top']); ?>

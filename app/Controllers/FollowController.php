@@ -83,7 +83,7 @@ final class FollowController
         foreach ($entries as $entry) {
             $story = $entry['story'];
             $profile = $profiles[$story->ownerId] ?? ['display_name' => '', 'slug' => ''];
-            $card = $this->storyPresenter->card($story, $profile['display_name'], $profile['slug'] === '' ? '' : PublicUrl::author($profile['slug']), PublicUrl::story($story->slug), $facts[$story->id]['chapters'] ?? 0, $facts[$story->id]['terms'] ?? []);
+            $card = $this->storyPresenter->card($story, $profile['display_name'], $profile['slug'] === '' ? '' : PublicUrl::author($profile['slug']), PublicUrl::story($story->slug), $facts[$story->id]['chapters'] ?? 0, $facts[$story->id]['terms'] ?? [], $facts[$story->id]['groupings'] ?? []);
 
             $cards[] = $card + [
                 'whats_new' => self::describe($entry['new'], $entry['revised']),

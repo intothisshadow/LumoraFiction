@@ -456,6 +456,56 @@ final class SeriesService
     }
 
     /**
+     * The series and place of each of several stories, for the cards of a whole list in two queries however many stories it
+     * holds. Positions and totals count public stories only, as on the story page, and a story that is not itself public is
+     * left out.
+     *
+     * @param list<int> $storyIds
+     * @return array<int, array{title: string, slug: string, position: int, total: int}> story id => its series
+     */
+    public function publicPlacesFor(array $storyIds): array
+    {
+        $storyIds = array_values(array_unique(array_filter($storyIds, static fn (int $id): bool => $id > 0)));
+
+        if ($storyIds === []) {
+            return [];
+        }
+
+        $rows = $this->database->fetchAll(
+            'SELECT ss.story_id, se.id AS series_id, se.title, se.slug FROM {prefix}series_stories ss JOIN {prefix}series se ON se.id = ss.series_id WHERE ss.story_id IN (' . implode(',', array_fill(0, count($storyIds), '?')) . ')',
+            $storyIds,
+        );
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $seriesIds = array_values(array_unique(array_map(static fn (array $row): int => (int) $row['series_id'], $rows)));
+        $members = [];
+
+        foreach ($this->database->fetchAll(
+            'SELECT ss.series_id, ss.story_id FROM {prefix}series_stories ss JOIN {prefix}stories s ON s.id = ss.story_id
+             WHERE ss.series_id IN (' . implode(',', array_fill(0, count($seriesIds), '?')) . ') AND ' . StoryVisibility::publicCondition('s') . ' ORDER BY ss.series_id ASC, ss.position ASC, s.id ASC',
+            $seriesIds,
+        ) as $member) {
+            $members[(int) $member['series_id']][] = (int) $member['story_id'];
+        }
+
+        $places = [];
+
+        foreach ($rows as $row) {
+            $public = $members[(int) $row['series_id']] ?? [];
+            $index = array_search((int) $row['story_id'], $public, true);
+
+            if ($index !== false) {
+                $places[(int) $row['story_id']] = ['title' => (string) $row['title'], 'slug' => (string) $row['slug'], 'position' => $index + 1, 'total' => count($public)];
+            }
+        }
+
+        return $places;
+    }
+
+    /**
      * The "Part 2 of 3" facts for a story page, over public stories only, or null when the story is in no series (or is not
      * itself public).
      *

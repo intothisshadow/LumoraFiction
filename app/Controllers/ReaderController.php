@@ -89,7 +89,7 @@ final class ReaderController
         foreach ($entries as $entry) {
             $story = $entry['story'];
             $profile = $profiles[$story->ownerId] ?? ['display_name' => '', 'slug' => ''];
-            $card = $this->presenter->card($story, $profile['display_name'], $profile['slug'] === '' ? '' : PublicUrl::author($profile['slug']), PublicUrl::story($story->slug), $facts[$story->id]['chapters'] ?? 0, $facts[$story->id]['terms'] ?? []);
+            $card = $this->presenter->card($story, $profile['display_name'], $profile['slug'] === '' ? '' : PublicUrl::author($profile['slug']), PublicUrl::story($story->slug), $facts[$story->id]['chapters'] ?? 0, $facts[$story->id]['terms'] ?? [], $facts[$story->id]['groupings'] ?? []);
 
             // A bookmark on one chapter opens that chapter; the story's own title still leads to the story.
             $cards[] = $card + [

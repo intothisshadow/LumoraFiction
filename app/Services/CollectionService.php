@@ -492,6 +492,34 @@ final class CollectionService
     }
 
     /**
+     * The public collections each of several stories is in, with approved membership only, for the cards of a whole list in
+     * one query. A private collection and a membership still waiting for approval never appear.
+     *
+     * @param list<int> $storyIds
+     * @return array<int, list<array{title: string, slug: string}>> story id => collections, by title
+     */
+    public function publicFor(array $storyIds): array
+    {
+        $storyIds = array_values(array_unique(array_filter($storyIds, static fn (int $id): bool => $id > 0)));
+
+        if ($storyIds === []) {
+            return [];
+        }
+
+        $found = [];
+
+        foreach ($this->database->fetchAll(
+            'SELECT cs.story_id, c.title, c.slug FROM {prefix}collection_stories cs JOIN {prefix}collections c ON c.id = cs.collection_id
+             WHERE cs.story_id IN (' . implode(',', array_fill(0, count($storyIds), '?')) . ') AND cs.state = \'approved\' AND c.visibility = \'public\' ORDER BY c.title ASC, c.id ASC',
+            $storyIds,
+        ) as $row) {
+            $found[(int) $row['story_id']][] = ['title' => (string) $row['title'], 'slug' => (string) $row['slug']];
+        }
+
+        return $found;
+    }
+
+    /**
      * The collections a story is in, in any state and visibility, for the owner's own screen and the export.
      *
      * @return list<array{collection: Collection, state: string}>

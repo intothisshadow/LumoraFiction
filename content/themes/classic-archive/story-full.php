@@ -27,6 +27,7 @@ $chapters = lf_items('whole.chapters');
         <h1 class="lf-story__title"><?php lf_field('story.title'); ?></h1>
         <?php lf_feed_link(); ?>
         <p class="lf-story__byline">by <?php if (lf_has('story.author_url')): ?><a href="<?php lf_field('story.author_url'); ?>"><?php lf_field('story.author'); ?></a><?php else: ?><?php lf_field('story.author'); ?><?php endif; ?></p>
+        <?php lf_part('story-groupings'); ?>
         <div class="lf-story__tools">
             <?php lf_part('bookmark-buttons'); ?>
             <?php lf_part('follow-button'); ?>

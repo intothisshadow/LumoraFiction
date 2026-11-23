@@ -1471,6 +1471,28 @@ a.lf-tag__link:hover {
     min-width: 0;
 }
 
+/* The series and collections a story belongs to, as one short line on a blurb, kept compact so the stacked rows stay close. */
+.lf-story-card__groupings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.9rem;
+    margin: 0 0 0.35rem;
+    color: var(--lf-muted);
+    font-size: 0.85rem;
+}
+
+.lf-story-card__series {
+    font-weight: 600;
+}
+
+.lf-story-card__collections {
+    min-width: 0;
+}
+
+.lf-story-card__groupings a {
+    color: var(--lf-link);
+}
+
 /* Covers: a picture, or a quiet 2:3 block when the story has none, so a list keeps its rhythm. */
 .lf-cover {
     display: block;

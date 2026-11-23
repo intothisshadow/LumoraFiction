@@ -648,7 +648,7 @@ final class Kernel
         $privacyPages = new PrivacyController($kernel->themes, $kernel->auth, $flash, $kernel->accountExporter ?? throw new \LogicException('Built at boot.'), $kernel->accountDeletion ?? throw new \LogicException('Built at boot.'), $kernel->privacy ?? throw new \LogicException('Built at boot.'), $kernel->audit);
         $kudosService = $kernel->kudos ?? throw new \LogicException('Built at boot.');
         $kudosPresenter = new KudosPresenter($kudosService);
-        $cardFacts = new StoryCardFacts($chapters, $taxonomy);
+        $cardFacts = new StoryCardFacts($chapters, $taxonomy, $kernel->series, $kernel->collections, $kernel->config);
         $reader = new ReaderController($kernel->themes, $kernel->auth, $bookmarks, $bookmarkPresenter, $stories, $presenter, $kernel->users, $flash, $storyFollows, $followPresenter, $cardFacts);
         $readingProgress = new ReadingProgressService($kernel->database, $stories);
         $readingList = new ReadingListController($kernel->themes, $kernel->auth, $readingProgress, $presenter, $kernel->users, $flash, $storyFollows, $readerPreferences, $cardFacts);
