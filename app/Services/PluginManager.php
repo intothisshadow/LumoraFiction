@@ -20,7 +20,11 @@ namespace LumoraFiction\Services;
 use LumoraFiction\Core\Configuration;
 use LumoraFiction\Core\Errors\ErrorHandler;
 use LumoraFiction\Core\Hooks\HookManager;
+use LumoraFiction\Core\Package\GitHubPackageSource;
 use LumoraFiction\Core\Plugin\PluginCatalog;
+use LumoraFiction\Core\Plugin\PluginInstaller;
+use LumoraFiction\Core\Plugin\PluginInstallException;
+use LumoraFiction\Core\Update\UpdateException;
 use LumoraFiction\Core\Plugin\PluginInfo;
 use LumoraFiction\Core\Plugin\PluginLoadFailure;
 use LumoraFiction\Core\Plugin\PluginLoader;
@@ -34,7 +38,7 @@ use Throwable;
  */
 final class PluginManager
 {
-    public const DEFAULTS = ['plugins.active' => [], 'plugins.failures' => []];
+    public const DEFAULTS = ['plugins.active' => [], 'plugins.failures' => [], 'plugins.updates' => []];
 
     /** The plugins that ship with the application, which a full update puts back if one is deleted. */
     public const BUNDLED = ['dummy-content', 'efiction-importer', 'sweep', 'visitor-stats'];
@@ -50,7 +54,174 @@ final class PluginManager
         private readonly HookManager $hooks,
         private readonly ErrorHandler $errors,
         private readonly string $appVersion,
+        private readonly ?PluginInstaller $installer = null,
+        private readonly ?GitHubPackageSource $source = null,
     ) {
+    }
+
+    /** Whether ZIPs can be installed and updated at all, which needs the plugins folder to be writable. */
+    public function canInstall(): bool
+    {
+        return $this->installer !== null && $this->installer->isWritable() && $this->config->get('plugin_uploads', true) !== false;
+    }
+
+    /**
+     * Installs a plugin from a ZIP, or updates the installed one of the same name. A new plugin is left off. A plugin that
+     * was on is switched off while its files are swapped and put back exactly as it was; its new code is not run in this
+     * request (the old copy may already be loaded, and loading the same code twice would redeclare it), so it starts on
+     * the next page, and one that cannot start is skipped with its reason like any plugin that breaks.
+     *
+     * @return array{slug: string, name: string, from: string|null, to: string, bundled: bool, wasActive: bool}
+     * @throws PluginInstallException
+     */
+    public function installZip(string $zipPath, bool $reinstall, User $actor, string $ipAddress): array
+    {
+        if ($this->installer === null || $this->config->get('plugin_uploads', true) === false) {
+            throw new PluginInstallException('Installing plugins is switched off on this site.');
+        }
+
+        $package = $this->installer->peek($zipPath);
+        $before = $this->activeSlugs();
+        $wasActive = in_array($package->slug, $before, true);
+
+        if ($wasActive) {
+            $this->config->setSetting('plugins.active', array_values(array_diff($before, [$package->slug])));
+        }
+
+        try {
+            $result = $this->installer->apply($zipPath, $reinstall);
+        } finally {
+            if ($wasActive) {
+                $this->config->setSetting('plugins.active', $before);
+            }
+        }
+
+        $this->forget($package->slug);
+        $updated = $result['from'] !== null;
+        $this->audit->record($actor->id, $updated ? 'plugin.update' : 'plugin.install', 'plugin', $package->slug, ['version' => $package->version, 'from' => $result['from']], $ipAddress);
+        $this->hooks->doAction($updated ? 'plugin_updated' : 'plugin_installed', $package->slug);
+
+        return [
+            'slug' => $package->slug,
+            'name' => $package->name,
+            'from' => $result['from'],
+            'to' => $package->version,
+            'bundled' => in_array($package->slug, self::BUNDLED, true),
+            'wasActive' => $wasActive,
+        ];
+    }
+
+    /**
+     * Asks GitHub whether the plugins that declare a repository have a newer release. Called only when an Administrator
+     * presses the button, and never installs anything. A failure is kept as a plain message for that plugin.
+     *
+     * @return array{updates: array<string, array<string, string>>, errors: array<string, string>, checked: int}
+     */
+    public function checkForUpdates(): array
+    {
+        $updates = [];
+        $errors = [];
+        $checked = 0;
+
+        if ($this->source === null) {
+            return ['updates' => [], 'errors' => [], 'checked' => 0];
+        }
+
+        foreach ($this->catalog->installed() as $slug => $info) {
+            $repository = GitHubPackageSource::repositoryFrom($info->updateUri);
+
+            if ($repository === null) {
+                continue;
+            }
+
+            $checked++;
+
+            try {
+                $release = $this->source->latest($repository, $slug);
+            } catch (UpdateException $exception) {
+                $errors[$slug] = $info->name . ': ' . $exception->getMessage();
+
+                continue;
+            }
+
+            if ($release !== null && version_compare($release['version'], $info->version, '>')) {
+                $updates[$slug] = ['version' => $release['version'], 'notes' => $release['notes'], 'url' => $release['url'], 'published' => $release['published']];
+            }
+        }
+
+        $this->config->setSetting('plugins.updates', $updates);
+
+        return ['updates' => $updates, 'errors' => $errors, 'checked' => $checked];
+    }
+
+    /**
+     * The newer versions the last check found, by slug, for the cards. Only a slug that is still installed and still
+     * older is kept, so a stale answer never offers an update that has been applied.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function availableUpdates(): array
+    {
+        $stored = $this->config->setting('plugins.updates', []);
+        $found = [];
+
+        foreach (is_array($stored) ? $stored : [] as $slug => $release) {
+            $info = is_string($slug) && is_array($release) && is_string($release['version'] ?? null) ? $this->catalog->find($slug) : null;
+
+            if ($info !== null && version_compare($release['version'], $info->version, '>')) {
+                $found[$slug] = array_map('strval', array_intersect_key($release, array_flip(['version', 'notes', 'url', 'published'])));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Downloads the release GitHub offers now for a plugin and installs it through the same checks as an upload. The
+     * release is looked up again here, so what is installed is what GitHub serves now from the declared repository, never
+     * an address remembered from an earlier check.
+     *
+     * @return array{slug: string, name: string, from: string|null, to: string, bundled: bool, wasActive: bool}
+     * @throws PluginInstallException
+     */
+    public function updateFromGitHub(string $slug, User $actor, string $ipAddress): array
+    {
+        $info = PluginCatalog::isValidSlug($slug) ? $this->catalog->find($slug) : null;
+        $repository = $info === null ? null : GitHubPackageSource::repositoryFrom($info->updateUri);
+
+        if ($this->source === null || $info === null || $repository === null) {
+            throw new PluginInstallException('That plugin does not say where its updates come from.');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'lfplugin');
+
+        if ($file === false) {
+            throw new PluginInstallException('A temporary file could not be made, so nothing was downloaded.');
+        }
+
+        try {
+            $release = $this->source->latest($repository, $slug);
+
+            if ($release === null || version_compare($release['version'], $info->version, '<=')) {
+                throw new PluginInstallException('There is no newer version of this plugin on GitHub.');
+            }
+
+            $this->source->download($release, $repository, $file);
+            $package = $this->installer?->peek($file);
+
+            // A ZIP for some other plugin must never replace this one.
+            if ($package === null || $package->slug !== $slug) {
+                throw new PluginInstallException('The downloaded package is not this plugin, so it was not installed.');
+            }
+
+            return $this->installZip($file, false, $actor, $ipAddress);
+        } catch (UpdateException $exception) {
+            throw new PluginInstallException($exception->getMessage(), 0, $exception);
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
     }
 
     /**

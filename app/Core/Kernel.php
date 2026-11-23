@@ -179,6 +179,9 @@ use LumoraFiction\Core\Theme\ReaderHead;
 use LumoraFiction\Controllers\PublicController;
 use LumoraFiction\Controllers\FollowController;
 use LumoraFiction\Controllers\KudosController;
+use LumoraFiction\Core\Package\GitHubPackageSource;
+use LumoraFiction\Core\Plugin\PluginArchive;
+use LumoraFiction\Core\Plugin\PluginInstaller;
 use LumoraFiction\Services\KudosPresenter;
 use LumoraFiction\Services\KudosService;
 use LumoraFiction\Controllers\ReaderController;
@@ -295,6 +298,9 @@ final class Kernel
     public ?StoryDownloads $storyDownloads = null;
 
     public ?DownloadCounter $downloadCounter = null;
+
+    /** Finds the newest GitHub release of a theme or plugin that declares a repository; built at boot. */
+    public ?GitHubPackageSource $packageSource = null;
 
     /** Kudos on stories; plugins may call it, and it is built at boot like the services around it. */
     public ?KudosService $kudos = null;
@@ -580,7 +586,22 @@ final class Kernel
         }
 
         $pluginCatalog = new PluginCatalog($root . '/content/plugins');
-        $plugins = new PluginManager($config, $pluginCatalog, new PluginLoader($kernel, $pluginCatalog, $version['version'], $root), $audit, $hooks, $errors, $version['version']);
+        // One GitHub source for plugin and theme releases; the token is read when needed and only the transport ever sends it.
+        $kernel->packageSource = new GitHubPackageSource(
+            new HttpClient('LumoraFiction-Packages/' . $version['version']),
+            static fn (): string => is_string($stored = $config->setting('updates.github_token', '')) ? $stored : '',
+        );
+        $plugins = new PluginManager(
+            $config,
+            $pluginCatalog,
+            new PluginLoader($kernel, $pluginCatalog, $version['version'], $root),
+            $audit,
+            $hooks,
+            $errors,
+            $version['version'],
+            new PluginInstaller($root . '/content/plugins', new PluginArchive($version['version']), $pluginCatalog),
+            $kernel->packageSource,
+        );
         (new PluginNotices($plugins))->register($hooks);
 
         self::registerPublic($kernel, $themeOptions, $taxonomy, $stories, $chapters, $renderer, $presenter, $flash, $editorSettings, $registrationGuard, $formGuard, $authorProfiles, $news, $newsPresenter);
@@ -831,6 +852,7 @@ final class Kernel
                 $kernel->audit,
                 $kernel->config,
                 $version,
+                $kernel->packageSource,
             ), new ThemeScreenshot(), $kernel->themeChoice ?? throw new \LogicException('Built at boot.'), new FooterText($kernel->config, $kernel->database, $kernel->audit)),
             new SystemInformationController($kernel->auth, $view, $flash, $root, $kernel->config, $kernel->database),
             new PluginsController($kernel->auth, $view, $flash, $plugins),

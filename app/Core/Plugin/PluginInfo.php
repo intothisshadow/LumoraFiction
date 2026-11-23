@@ -37,6 +37,7 @@ final readonly class PluginInfo
         public string $requiresApp = '',
         public string $kind = '',
         public string $adminPage = '',
+        public string $updateUri = '',
     ) {
     }
 

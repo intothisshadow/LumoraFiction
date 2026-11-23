@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace LumoraFiction\Core\Theme;
 
+use LumoraFiction\Core\Package\GitHubPackageSource;
+
 /**
  * A folder counts as a theme only when its name is a plain slug and it holds a stylesheet with a valid header and
  * an index template. Anything else is ignored rather than reported, so a half-copied upload never appears as a
@@ -82,7 +84,7 @@ final class ThemeCatalog
      * Reads the comment at the top of a stylesheet. Returns null when there is no usable header: a name and a
      * version are both required, and a version must look like one.
      *
-     * @return array{name: string, version: string, author: string, design_uri: string, description: string, requires_php: string, requires_app: string}|null
+     * @return array{name: string, version: string, author: string, design_uri: string, update_uri: string, description: string, requires_php: string, requires_app: string}|null
      */
     public static function parseHeader(string $css): ?array
     {
@@ -97,7 +99,7 @@ final class ThemeCatalog
         $fields = [];
 
         foreach (preg_split('/\R/', $comment) ?: [] as $line) {
-            if (preg_match('/^[\s*]*(Theme Name|Version|Author|Design URI|Description|Requires PHP|Requires at least)\s*:\s*(.*?)\s*\z/i', $line, $match) === 1) {
+            if (preg_match('/^[\s*]*(Theme Name|Version|Author|Design URI|Update URI|Description|Requires PHP|Requires at least)\s*:\s*(.*?)\s*\z/i', $line, $match) === 1) {
                 $fields[strtolower($match[1])] ??= self::clean($match[2]);
             }
         }
@@ -121,6 +123,8 @@ final class ThemeCatalog
             'author' => mb_substr($fields['author'] ?? '', 0, 80),
             // Shown as a link, so only a plain http or https address is kept.
             'design_uri' => preg_match('#^https?://[^\s<>"\']{1,250}\z#i', $fields['design uri'] ?? '') === 1 ? $fields['design uri'] : '',
+            // The GitHub repository a newer release can be fetched from; anything that is not exactly such an address is ignored.
+            'update_uri' => GitHubPackageSource::repositoryFrom($fields['update uri'] ?? '') !== null ? $fields['update uri'] : '',
             'description' => mb_substr($fields['description'] ?? '', 0, 300),
             'requires_php' => preg_match($plainVersion, $requiresPhp) === 1 ? $requiresPhp : '',
             'requires_app' => preg_match($plainVersion, $requiresApp) === 1 ? $requiresApp : '',
@@ -159,6 +163,7 @@ final class ThemeCatalog
             $header['requires_app'],
             in_array($slug, self::BUNDLED, true),
             $header['design_uri'],
+            $header['update_uri'],
         );
     }
 

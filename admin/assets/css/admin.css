@@ -1440,6 +1440,39 @@ fieldset.lf-card legend {
     margin: 0;
 }
 
+/* The page that asks before a theme or plugin is updated from GitHub. */
+.lf-package-versions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2rem;
+    margin: 0 0 1rem;
+}
+
+.lf-package-versions dt {
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.lf-package-versions dd {
+    margin: 0;
+    font-weight: bold;
+}
+
+.lf-release-notes {
+    max-height: 20rem;
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    overflow: auto;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    white-space: normal;
+}
+
+pre.lf-release-notes {
+    white-space: pre-wrap;
+}
+
 /* Updates, backups and maintenance mode */
 
 .lf-update-actions {

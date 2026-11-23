@@ -37,6 +37,9 @@ use LumoraFiction\Helpers\Html;
 /** @var bool $uploadsAllowed */
 /** @var bool $canWrite */
 /** @var int $maxUploadMegabytes */
+/** @var string $checkAction */
+/** @var string $githubUpdateAction */
+/** @var array<string, array<string, string>> $themeUpdates newer versions the last check found, by theme slug */
 /** @var string|null $assetVersion */
 
 $anySelectable = array_filter($cards, static fn (array $card): bool => $card['selectable']) !== [];
@@ -170,6 +173,13 @@ $canUpload = $uploadsAllowed && $canWrite;
             <p><button type="submit" class="lf-button">Add theme</button></p>
         </form>
     <?php endif; ?>
+    <?php if ($uploadsAllowed): ?>
+        <form method="post" action="<?= Html::e($checkAction) ?>" class="lf-form">
+            <input type="hidden" name="csrf_token" value="<?= Html::e($updateToken) ?>">
+            <p class="lf-hint">A theme that says where it is published (an Update URI in its stylesheet header) can be checked for a newer release on GitHub. Nothing is installed by checking.</p>
+            <p><button type="submit" class="lf-button lf-button--secondary">Check for theme updates</button></p>
+        </form>
+    <?php endif; ?>
 </section>
 
 <section class="lf-theme-details-area" data-lf-details-area aria-labelledby="lf-theme-details-title">
@@ -237,6 +247,15 @@ $canUpload = $uploadsAllowed && $canWrite;
 
                 <button type="button" class="lf-button lf-button--quiet" data-lf-dialog-close hidden>Close</button>
             </div>
+
+            <?php if (!$theme->builtIn && $canUpload && isset($themeUpdates[$theme->slug])): ?>
+                <form method="post" action="<?= Html::e($githubUpdateAction) ?>" class="lf-form lf-theme-details__update">
+                    <input type="hidden" name="csrf_token" value="<?= Html::e($updateToken) ?>">
+                    <input type="hidden" name="theme" value="<?= Html::e($theme->slug) ?>">
+                    <p class="lf-notice lf-notice--info" role="status">Version <?= Html::e($themeUpdates[$theme->slug]['version'] ?? '') ?> is available on GitHub.</p>
+                    <p><button type="submit" class="lf-button">Update to <?= Html::e($themeUpdates[$theme->slug]['version'] ?? '') ?></button></p>
+                </form>
+            <?php endif; ?>
 
             <?php if (!$theme->builtIn && $canUpload): ?>
                 <form method="post" action="<?= Html::e($updateAction) ?>" enctype="multipart/form-data" class="lf-form lf-theme-details__update">

@@ -283,6 +283,8 @@ final class AdminRoutes
         $router->post('/admin/appearance/activate', $appearance->activate(...), 'admin.appearance.activate');
         $router->post('/admin/appearance/install', $appearance->install(...), 'admin.appearance.install');
         $router->post('/admin/appearance/update', $appearance->update(...), 'admin.appearance.update');
+        $router->post('/admin/appearance/check-updates', $appearance->checkUpdates(...), 'admin.appearance.check_updates');
+        $router->post('/admin/appearance/update-from-github', $appearance->updateFromGitHub(...), 'admin.appearance.update_github');
         $router->post('/admin/appearance/bulk', $appearance->bulk(...), 'admin.appearance.bulk');
         $router->get('/admin/appearance/screenshot/{slug}', $appearance->screenshot(...), 'admin.appearance.screenshot');
         $router->get('/admin/appearance/options', $appearance->showOptions(...), 'admin.appearance.options');
@@ -297,6 +299,9 @@ final class AdminRoutes
         $router->post('/admin/maintenance/plugins/activate', $plugins->activate(...), 'admin.plugins.activate');
         $router->post('/admin/maintenance/plugins/deactivate', $plugins->deactivate(...), 'admin.plugins.deactivate');
         $router->post('/admin/maintenance/plugins/bulk', $plugins->bulk(...), 'admin.plugins.bulk');
+        $router->post('/admin/maintenance/plugins/install', $plugins->install(...), 'admin.plugins.install');
+        $router->post('/admin/maintenance/plugins/check-updates', $plugins->checkUpdates(...), 'admin.plugins.check_updates');
+        $router->post('/admin/maintenance/plugins/update', $plugins->updateFromGitHub(...), 'admin.plugins.update');
         $router->get('/admin/maintenance/updates', $updates->index(...), 'admin.updates');
         $router->post('/admin/maintenance/updates/settings', $updates->saveSettings(...), 'admin.updates.settings');
         $router->post('/admin/maintenance/updates/check', $updates->check(...), 'admin.updates.check');

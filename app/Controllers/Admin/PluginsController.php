@@ -20,7 +20,10 @@ namespace LumoraFiction\Controllers\Admin;
 use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Core\Admin\AdminView;
 use LumoraFiction\Core\Admin\BulkResult;
+use LumoraFiction\Core\Package\PackageArchive;
 use LumoraFiction\Core\Plugin\PluginCatalog;
+use LumoraFiction\Core\Plugin\PluginInstallException;
+use LumoraFiction\Core\Update\ReleaseNotes;
 use LumoraFiction\Models\User;
 use LumoraFiction\Core\Http\FlashMessages;
 use LumoraFiction\Core\Http\Request;
@@ -60,6 +63,12 @@ final class PluginsController extends AdminController
             'activateAction' => AdminUrl::to(self::PATH . '/activate'),
             'deactivateAction' => AdminUrl::to(self::PATH . '/deactivate'),
             'bulkAction' => AdminUrl::to(self::PATH . '/bulk'),
+            'installAction' => AdminUrl::to(self::PATH . '/install'),
+            'checkAction' => AdminUrl::to(self::PATH . '/check-updates'),
+            'updateAction' => AdminUrl::to(self::PATH . '/update'),
+            'canInstall' => $this->plugins->canInstall(),
+            'updates' => $this->plugins->availableUpdates(),
+            'maxUploadMegabytes' => intdiv(PackageArchive::MAX_ARCHIVE_BYTES, 1048576),
         ], $user, 'Plugins', self::PATH, $this->flash->pull($request->cookies));
     }
 
@@ -118,6 +127,163 @@ final class PluginsController extends AdminController
         $this->flash->add($result->flashType(), $result->summary($what, 'plugin'));
 
         return Response::redirect($back, 303);
+    }
+
+    /**
+     * Installs a plugin from an uploaded ZIP, or updates the installed one of the same name.
+     *
+     * @param array<string, string> $params
+     */
+    public function install(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        if ($request->post === [] && (int) ($request->server['CONTENT_LENGTH'] ?? 0) > 0) {
+            $this->flash->add('error', 'That file is larger than this server accepts, so nothing was changed.');
+        } elseif (!$this->validToken($request, 'admin_plugins')) {
+            $this->flash->add('error', 'Your session expired, so nothing was changed. Please try again.');
+        } else {
+            $file = $request->upload('plugin_zip');
+
+            try {
+                if (!$this->plugins->canInstall()) {
+                    throw new PluginInstallException('Plugins cannot be installed from here on this site. Copy the plugin folder into the plugins folder instead.');
+                }
+
+                if ($file === null || !$file->wasSent()) {
+                    throw new PluginInstallException('Choose a ZIP file first.');
+                }
+
+                if ($file->problem() !== '') {
+                    throw new PluginInstallException($file->problem());
+                }
+
+                $this->flash->add('success', $this->describe($this->plugins->installZip($file->path, $request->checked('allow_older'), $user, $request->ip())));
+            } catch (PluginInstallException $exception) {
+                $this->flash->add('error', $exception->getMessage() . ' Nothing was changed.');
+            }
+        }
+
+        return Response::redirect(AdminUrl::to(self::PATH), 303);
+    }
+
+    /**
+     * Asks GitHub about newer releases of the plugins that say where theirs come from. Nothing is installed.
+     *
+     * @param array<string, string> $params
+     */
+    public function checkUpdates(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        if (!$this->validToken($request, 'admin_plugins')) {
+            $this->flash->add('error', 'Your session expired, so nothing was changed. Please try again.');
+        } else {
+            $result = $this->plugins->checkForUpdates();
+
+            foreach ($result['errors'] as $message) {
+                $this->flash->add('warning', 'Could not check ' . $message);
+            }
+
+            if ($result['checked'] === 0) {
+                $this->flash->add('info', 'No installed plugin says where its updates come from, so there was nothing to check.');
+            } elseif ($result['updates'] !== []) {
+                $this->flash->add('success', count($result['updates']) . ' ' . (count($result['updates']) === 1 ? 'update is' : 'updates are') . ' available. Press Update on the plugin to review it.');
+            } elseif ($result['errors'] === []) {
+                $this->flash->add('success', 'Every plugin that can be checked is up to date.');
+            }
+        }
+
+        return Response::redirect(AdminUrl::to(self::PATH), 303);
+    }
+
+    /**
+     * Updates one plugin from its GitHub release. The first post only shows what would change; the download happens after
+     * the Administrator confirms.
+     *
+     * @param array<string, string> $params
+     */
+    public function updateFromGitHub(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        $back = AdminUrl::to(self::PATH);
+        $slug = (string) $request->input('plugin');
+
+        if (!$this->validToken($request, 'admin_plugins')) {
+            $this->flash->add('error', 'Your session expired, so nothing was changed. Please try again.');
+
+            return Response::redirect($back, 303);
+        }
+
+        $available = $this->plugins->availableUpdates()[$slug] ?? null;
+        $info = $this->plugins->catalog()->find($slug);
+
+        if ($available === null || $info === null) {
+            $this->flash->add('error', 'There is no update waiting for that plugin. Check for updates first.');
+
+            return Response::redirect($back, 303);
+        }
+
+        if ($request->input('confirmed') !== '1') {
+            $notes = (new ReleaseNotes())->toHtml($available['notes'] ?? '');
+
+            return $this->view->render('package-update', [
+                'heading' => 'Update ' . $info->name . '?',
+                'name' => $info->name,
+                'installed' => $info->version,
+                'available' => $available['version'] ?? '',
+                'notesHtml' => $notes,
+                'notesText' => $notes === null ? ($available['notes'] ?? '') : '',
+                'releaseUrl' => $available['url'] ?? '',
+                'note' => 'The plugin\'s files are replaced with the new release, which is downloaded from its GitHub repository and checked like an uploaded ZIP. Its saved settings and data are kept. If it is on, it stays on and starts with the new files on the next page. A plugin that cannot start is skipped and the reason is shown on the dashboard.',
+                'bundled' => in_array($slug, PluginManager::BUNDLED, true),
+                'csrfToken' => Csrf::token('admin_plugins'),
+                'action' => AdminUrl::to(self::PATH . '/update'),
+                'fields' => ['plugin' => $slug],
+                'backUrl' => $back,
+            ], $user, 'Update plugin', self::PATH, $this->flash->pull($request->cookies));
+        }
+
+        try {
+            $this->flash->add('success', $this->describe($this->plugins->updateFromGitHub($slug, $user, $request->ip())));
+        } catch (PluginInstallException $exception) {
+            $this->flash->add('error', $exception->getMessage() . ' The plugin was left as it was.');
+        }
+
+        return Response::redirect($back, 303);
+    }
+
+    /**
+     * @param array{slug: string, name: string, from: string|null, to: string, bundled: bool, wasActive: bool} $done
+     */
+    private function describe(array $done): string
+    {
+        if ($done['from'] === null) {
+            return '"' . $done['name'] . '" version ' . $done['to'] . ' was installed. It is turned off until you turn it on.';
+        }
+
+        $text = $done['from'] === $done['to']
+            ? '"' . $done['name'] . '" was reinstalled at version ' . $done['to'] . '. Its saved settings and data were kept.'
+            : '"' . $done['name'] . '" was changed from version ' . $done['from'] . ' to ' . $done['to'] . '. Its saved settings and data were kept.';
+
+        if ($done['wasActive']) {
+            $text .= ' It stays on and starts with the new files on the next page.';
+        }
+
+        return $done['bundled'] ? $text . ' It comes with Lumora Fiction, so updating the whole site may put the bundled copy back.' : $text;
     }
 
     /**

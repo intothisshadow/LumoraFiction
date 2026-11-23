@@ -25,10 +25,42 @@ use LumoraFiction\Helpers\Html;
 /** @var string $deactivateAction */
 /** @var string $bulkAction */
 /** @var string $assetVersion */
+/** @var string $installAction */
+/** @var string $checkAction */
+/** @var string $updateAction */
+/** @var bool $canInstall */
+/** @var array<string, array<string, string>> $updates newer versions the last check found, by plugin slug */
+/** @var int $maxUploadMegabytes */
 
 $formId = 'plugin-bulk';
 ?>
-<p class="lf-lead">Plugins add features to the site. Install one by copying its folder into the plugins folder of the site, then turn it on here. Only turn on plugins from sources you trust: a plugin can do anything the site itself can.</p>
+<p class="lf-lead">Plugins add features to the site. Install one by copying its folder into the plugins folder of the site, or upload its ZIP below, then turn it on here. Only turn on plugins from sources you trust: a plugin can do anything the site itself can.</p>
+
+<section class="lf-card lf-plugin-install" aria-labelledby="lf-plugin-install-title">
+    <h2 id="lf-plugin-install-title">Install or update a plugin</h2>
+    <?php if (!$canInstall): ?>
+        <p>Uploading plugins is not available on this site, because the plugins folder cannot be written to by the web server or uploading was switched off in the site's configuration file. Copy the plugin's folder into the plugins folder instead.</p>
+    <?php else: ?>
+        <form method="post" action="<?= Html::e($installAction) ?>" enctype="multipart/form-data" class="lf-form">
+            <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">
+            <div class="lf-field">
+                <label for="lf-plugin-zip">Plugin ZIP</label>
+                <input type="file" id="lf-plugin-zip" name="plugin_zip" accept=".zip,application/zip" required aria-describedby="lf-plugin-zip-hint">
+                <p class="lf-hint" id="lf-plugin-zip-hint">One folder named like the plugin, with its main file inside, up to <?= (int) $maxUploadMegabytes ?> MB. A plugin with a name that is already installed is updated, keeping its saved settings and data; a new one is left off until you turn it on. The ZIP is checked completely before anything is written.</p>
+            </div>
+            <div class="lf-choice">
+                <input type="checkbox" id="lf-plugin-older" name="allow_older" value="1">
+                <label for="lf-plugin-older">Install it even if it is the same version or older than the one installed</label>
+            </div>
+            <p><button type="submit" class="lf-button">Install or update</button></p>
+        </form>
+    <?php endif; ?>
+    <form method="post" action="<?= Html::e($checkAction) ?>" class="lf-form">
+        <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">
+        <p class="lf-hint">A plugin that says where it is published (an Update URI in its header) can be checked for a newer release on GitHub. Nothing is installed by checking.</p>
+        <p><button type="submit" class="lf-button lf-button--secondary">Check for updates</button></p>
+    </form>
+</section>
 
 <?php if ($plugins === []): ?>
     <div class="lf-card">
@@ -81,6 +113,10 @@ $formId = 'plugin-bulk';
                     <p class="lf-hint">This plugin is turned on, but its folder is missing from the plugins folder.</p>
                 <?php endif; ?>
 
+                <?php if (isset($updates[$plugin['slug']])): ?>
+                    <p class="lf-notice lf-notice--info" role="status">Version <?= Html::e($updates[$plugin['slug']]['version'] ?? '') ?> is available.</p>
+                <?php endif; ?>
+
                 <?php foreach ($plugin['problems'] as $problem): ?>
                     <p class="lf-notice lf-notice--warning" role="status"><?= Html::e($problem) ?></p>
                 <?php endforeach; ?>
@@ -90,6 +126,14 @@ $formId = 'plugin-bulk';
                 <?php endif; ?>
 
                 <div class="lf-plugin-card__actions">
+                    <?php if (isset($updates[$plugin['slug']])): ?>
+                        <form method="post" action="<?= Html::e($updateAction) ?>">
+                            <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">
+                            <input type="hidden" name="plugin" value="<?= Html::e($plugin['slug']) ?>">
+                            <button type="submit" class="lf-button">Update<span class="lf-visually-hidden"> <?= Html::e($name) ?> to <?= Html::e($updates[$plugin['slug']]['version'] ?? '') ?></span></button>
+                        </form>
+                    <?php endif; ?>
+
                     <?php if ($plugin['manage'] !== ''): ?>
                         <a class="lf-button lf-button--secondary" href="<?= Html::e(AdminUrl::to($plugin['manage'])) ?>">Manage<span class="lf-visually-hidden"> <?= Html::e($name) ?></span></a>
                     <?php endif; ?>

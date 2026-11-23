@@ -24,6 +24,7 @@ use LumoraFiction\Core\Http\FlashMessages;
 use LumoraFiction\Core\Http\Request;
 use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Security\Csrf;
+use LumoraFiction\Core\Update\ReleaseNotes;
 use LumoraFiction\Core\Theme\ThemeArchive;
 use LumoraFiction\Core\Theme\ThemeInstallException;
 use LumoraFiction\Core\Theme\ThemeRenderer;
@@ -103,6 +104,9 @@ final class AppearanceController extends AdminController
             'activateAction' => AdminUrl::to(self::THEMES_PATH . '/activate'),
             'installAction' => AdminUrl::to(self::THEMES_PATH . '/install'),
             'updateAction' => AdminUrl::to(self::THEMES_PATH . '/update'),
+            'checkAction' => AdminUrl::to(self::THEMES_PATH . '/check-updates'),
+            'githubUpdateAction' => AdminUrl::to(self::THEMES_PATH . '/update-from-github'),
+            'themeUpdates' => $this->manager->availableUpdates(),
             'bulkAction' => AdminUrl::to(self::THEMES_PATH . '/bulk'),
             'optionsUrl' => AdminUrl::to(self::OPTIONS_PATH),
             'uploadsAllowed' => $this->manager->uploadsAllowed(),
@@ -282,6 +286,103 @@ final class AppearanceController extends AdminController
         }
 
         return Response::redirect(AdminUrl::to(self::THEMES_PATH), 303);
+    }
+
+    /**
+     * Asks GitHub about newer releases of the themes that say where theirs come from. Nothing is installed.
+     *
+     * @param array<string, string> $params
+     */
+    public function checkUpdates(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::THEMES_PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        if (!$this->validToken($request, 'admin_appearance_update')) {
+            $this->flash->add('error', self::STALE_FORM);
+        } else {
+            $result = $this->manager->checkForUpdates();
+
+            foreach ($result['errors'] as $message) {
+                $this->flash->add('warning', 'Could not check ' . $message);
+            }
+
+            if ($result['checked'] === 0) {
+                $this->flash->add('info', 'No installed theme says where its updates come from, so there was nothing to check.');
+            } elseif ($result['updates'] !== []) {
+                $this->flash->add('success', count($result['updates']) . ' ' . (count($result['updates']) === 1 ? 'update is' : 'updates are') . ' available. Open the theme\'s Details to review it.');
+            } elseif ($result['errors'] === []) {
+                $this->flash->add('success', 'Every theme that can be checked is up to date.');
+            }
+        }
+
+        return Response::redirect(AdminUrl::to(self::THEMES_PATH), 303);
+    }
+
+    /**
+     * Updates one theme from its GitHub release. The first post only shows what would change; the download happens after
+     * the Administrator confirms.
+     *
+     * @param array<string, string> $params
+     */
+    public function updateFromGitHub(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::THEMES_PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        $back = AdminUrl::to(self::THEMES_PATH);
+        $slug = (string) $request->input('theme');
+
+        if (!$this->validToken($request, 'admin_appearance_update')) {
+            $this->flash->add('error', self::STALE_FORM);
+
+            return Response::redirect($back, 303);
+        }
+
+        $available = $this->manager->availableUpdates()[$slug] ?? null;
+        $theme = $this->manager->catalog()->find($slug);
+
+        if ($available === null || $theme === null) {
+            $this->flash->add('error', 'There is no update waiting for that theme. Check for updates first.');
+
+            return Response::redirect($back, 303);
+        }
+
+        if ($request->input('confirmed') !== '1') {
+            $notes = (new ReleaseNotes())->toHtml($available['notes'] ?? '');
+
+            return $this->view->render('package-update', [
+                'heading' => 'Update ' . $theme->name . '?',
+                'name' => $theme->name,
+                'installed' => $theme->version,
+                'available' => $available['version'] ?? '',
+                'notesHtml' => $notes,
+                'notesText' => $notes === null ? ($available['notes'] ?? '') : '',
+                'releaseUrl' => $available['url'] ?? '',
+                'note' => 'The theme\'s files are replaced with the new release, which is downloaded from its GitHub repository and checked like an uploaded ZIP. Your saved options for this theme, and whether it is the theme in use, are kept. Only the files are kept for the swap: to go back you would need a backup.',
+                'bundled' => $theme->bundled,
+                'csrfToken' => Csrf::token('admin_appearance_update'),
+                'action' => AdminUrl::to(self::THEMES_PATH . '/update-from-github'),
+                'fields' => ['theme' => $slug],
+                'backUrl' => $back,
+            ], $user, 'Update theme', self::THEMES_PATH, $this->flash->pull($request->cookies));
+        }
+
+        try {
+            $done = $this->manager->updateFromGitHub($slug, false, $user, $request->ip());
+            $text = '"' . $done['name'] . '" was changed from version ' . $done['from'] . ' to ' . $done['to'] . '. Its saved options were kept.';
+            $this->flash->add('success', $done['bundled'] ? $text . ' It comes with Lumora Fiction, so updating the whole site may put the bundled copy back.' : $text);
+        } catch (ThemeInstallException $exception) {
+            $this->flash->add('error', $exception->getMessage() . ' The theme was left as it was.');
+        }
+
+        return Response::redirect($back, 303);
     }
 
     /**

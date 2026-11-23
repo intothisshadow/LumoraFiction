@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace LumoraFiction\Core\Plugin;
 
+use LumoraFiction\Core\Package\GitHubPackageSource;
+
 /**
  * A plugin is the folder content/plugins/{slug}/ holding {slug}.php, whose header comment names it. The slug comes
  * from the folder name and is checked before it is ever used in a path, and the main file's real path must stay
@@ -91,14 +93,14 @@ final class PluginCatalog
             return null;
         }
 
-        return new PluginInfo($slug, $header['name'], $header['version'], $header['author'], $header['description'], $main, $header['requires_php'], $header['requires_app'], $header['kind'], $header['admin_page']);
+        return new PluginInfo($slug, $header['name'], $header['version'], $header['author'], $header['description'], $main, $header['requires_php'], $header['requires_app'], $header['kind'], $header['admin_page'], $header['update_uri']);
     }
 
     /**
      * Reads the first comment block that holds a "Plugin Name:" line. A name and a version are both required, and a
      * version must look like one. The text is only read, never run.
      *
-     * @return array{name: string, version: string, author: string, description: string, requires_php: string, requires_app: string, kind: string, admin_page: string}|null
+     * @return array{name: string, version: string, author: string, description: string, requires_php: string, requires_app: string, kind: string, admin_page: string, update_uri: string}|null
      */
     public static function parseHeader(string $source): ?array
     {
@@ -110,7 +112,7 @@ final class PluginCatalog
             $fields = [];
 
             foreach (preg_split('/\R/', $block) ?: [] as $line) {
-                if (preg_match('/^[\s\/*]*(Plugin Name|Version|Author|Description|Requires PHP|Requires at least|Kind|Admin Page)\s*:\s*(.*?)\s*(\*\/)?\s*\z/i', $line, $match) === 1) {
+                if (preg_match('/^[\s\/*]*(Plugin Name|Version|Author|Description|Requires PHP|Requires at least|Kind|Admin Page|Update URI)\s*:\s*(.*?)\s*(\*\/)?\s*\z/i', $line, $match) === 1) {
                     $fields[strtolower($match[1])] ??= self::clean($match[2]);
                 }
             }
@@ -140,6 +142,8 @@ final class PluginCatalog
                 'requires_php' => $requiresPhp,
                 'requires_app' => $requiresApp,
                 'kind' => mb_substr($fields['kind'] ?? '', 0, 30),
+                // The GitHub repository a newer release can be fetched from; anything that is not exactly such an address is ignored.
+                'update_uri' => GitHubPackageSource::repositoryFrom($fields['update uri'] ?? '') !== null ? $fields['update uri'] : '',
                 // Only a plain admin-relative path is kept (no scheme, no dots, no query), so a header can never point the
                 // Manage link at another site or climb out of the admin.
                 'admin_page' => preg_match('/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*){0,3}\z/', $fields['admin page'] ?? '') === 1 ? $fields['admin page'] : '',

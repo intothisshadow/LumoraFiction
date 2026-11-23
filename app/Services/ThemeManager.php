@@ -19,6 +19,8 @@ namespace LumoraFiction\Services;
 
 use LumoraFiction\Core\Configuration;
 use LumoraFiction\Core\Http\UploadedFile;
+use LumoraFiction\Core\Package\GitHubPackageSource;
+use LumoraFiction\Core\Update\UpdateException;
 use LumoraFiction\Core\Theme\ThemeCatalog;
 use LumoraFiction\Core\Theme\ThemeInfo;
 use LumoraFiction\Core\Theme\ThemeInstaller;
@@ -42,7 +44,122 @@ final class ThemeManager
         private readonly AuditLogService $audit,
         private readonly Configuration $config,
         private readonly string $appVersion,
+        private readonly ?GitHubPackageSource $source = null,
     ) {
+    }
+
+    /**
+     * Asks GitHub whether the themes that declare a repository have a newer release. Called only when an Administrator
+     * presses the button, and never installs anything. A failure is kept as a plain message for that theme.
+     *
+     * @return array{updates: array<string, array<string, string>>, errors: array<string, string>, checked: int}
+     */
+    public function checkForUpdates(): array
+    {
+        $updates = [];
+        $errors = [];
+        $checked = 0;
+
+        if ($this->source === null || !$this->uploadsAllowed()) {
+            return ['updates' => [], 'errors' => [], 'checked' => 0];
+        }
+
+        foreach ($this->catalog->installed() as $slug => $theme) {
+            $repository = GitHubPackageSource::repositoryFrom($theme->updateUri);
+
+            if ($theme->builtIn || $repository === null) {
+                continue;
+            }
+
+            $checked++;
+
+            try {
+                $release = $this->source->latest($repository, $slug);
+            } catch (UpdateException $exception) {
+                $errors[$slug] = $theme->name . ': ' . $exception->getMessage();
+
+                continue;
+            }
+
+            if ($release !== null && version_compare($release['version'], $theme->version, '>')) {
+                $updates[$slug] = ['version' => $release['version'], 'notes' => $release['notes'], 'url' => $release['url'], 'published' => $release['published']];
+            }
+        }
+
+        $this->config->setSetting('themes.updates', $updates);
+
+        return ['updates' => $updates, 'errors' => $errors, 'checked' => $checked];
+    }
+
+    /**
+     * The newer versions the last check found, by slug. Only a theme that is still installed and still older is kept.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public function availableUpdates(): array
+    {
+        $stored = $this->config->setting('themes.updates', []);
+        $found = [];
+
+        foreach (is_array($stored) ? $stored : [] as $slug => $release) {
+            $theme = is_string($slug) && is_array($release) && is_string($release['version'] ?? null) ? $this->catalog->find($slug) : null;
+
+            if ($theme !== null && version_compare($release['version'], $theme->version, '>')) {
+                $found[$slug] = array_map('strval', array_intersect_key($release, array_flip(['version', 'notes', 'url', 'published'])));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Downloads the release GitHub offers now for a theme and installs it through the same checks and swap as an upload.
+     * The release is looked up again here, so what is installed is what GitHub serves now from the declared repository,
+     * never an address remembered from an earlier check. The theme's saved options and its place as the active theme stay,
+     * because they are keyed by the folder name.
+     *
+     * @return array{name: string, from: string, to: string, bundled: bool}
+     * @throws ThemeInstallException
+     */
+    public function updateFromGitHub(string $slug, bool $allowSameOrOlder, User $actor, string $ipAddress): array
+    {
+        if (!$this->uploadsAllowed()) {
+            throw new ThemeInstallException('Installing themes is turned off for this site.');
+        }
+
+        $theme = ThemeCatalog::isValidSlug($slug) ? $this->catalog->find($slug) : null;
+        $repository = $theme === null ? null : GitHubPackageSource::repositoryFrom($theme->updateUri);
+
+        if ($this->source === null || $theme === null || $repository === null) {
+            throw new ThemeInstallException('That theme does not say where its updates come from.');
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'lftheme');
+
+        if ($file === false) {
+            throw new ThemeInstallException('A temporary file could not be made, so nothing was downloaded.');
+        }
+
+        try {
+            $release = $this->source->latest($repository, $slug);
+
+            if ($release === null || (!$allowSameOrOlder && version_compare($release['version'], $theme->version, '<='))) {
+                throw new ThemeInstallException('There is no newer version of this theme on GitHub.');
+            }
+
+            $this->source->download($release, $repository, $file);
+            $result = $this->installer->replace($file, $slug, $allowSameOrOlder);
+        } catch (UpdateException $exception) {
+            throw new ThemeInstallException($exception->getMessage(), 0, $exception);
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
+            }
+        }
+
+        $this->audit->record($actor->id, 'appearance.theme.update', 'theme', $slug, ['from' => $result['from'], 'to' => $result['package']->version, 'source' => 'github'], $ipAddress);
+
+        return ['name' => $result['package']->name, 'from' => $result['from'], 'to' => $result['package']->version, 'bundled' => $theme->bundled];
     }
 
     /**
@@ -52,6 +169,11 @@ final class ThemeManager
     public function uploadsAllowed(): bool
     {
         return $this->config->get('theme_uploads', true) !== false;
+    }
+
+    public function catalog(): ThemeCatalog
+    {
+        return $this->catalog;
     }
 
     public function canWrite(): bool
