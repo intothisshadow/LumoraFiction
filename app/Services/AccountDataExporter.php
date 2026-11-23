@@ -53,6 +53,7 @@ final class AccountDataExporter
             'bookmarks' => $this->bookmarks($subject->id),
             'reading_progress' => $this->progress($subject->id),
             'followed_stories' => $this->follows($subject->id),
+            'kudos_given' => $this->kudos($subject->id),
             'notifications' => $this->notifications($subject->id),
             'comments' => $this->comments?->exportFor($subject->id) ?? [],
             'activity' => $this->activity($subject->id),
@@ -182,6 +183,19 @@ final class AccountDataExporter
     {
         return array_map(fn (array $row): array => ['story' => (string) $row['title'], 'followed_at' => $this->date($row['created_at'])], $this->database->fetchAll(
             'SELECT s.title, f.created_at FROM {prefix}story_follows f JOIN {prefix}stories s ON s.id = f.story_id WHERE f.user_id = :user ORDER BY f.created_at',
+            ['user' => $userId],
+        ));
+    }
+
+    /**
+     * The stories the person left kudos on. Only the account's own rows; a guest key is never exported.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function kudos(int $userId): array
+    {
+        return array_map(fn (array $row): array => ['story' => (string) $row['title'], 'given_at' => $this->date($row['created_at'])], $this->database->fetchAll(
+            'SELECT s.title, k.created_at FROM {prefix}kudos k JOIN {prefix}stories s ON s.id = k.story_id WHERE k.user_id = :user ORDER BY k.created_at, k.id',
             ['user' => $userId],
         ));
     }

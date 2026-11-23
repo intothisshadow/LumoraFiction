@@ -45,6 +45,11 @@ lf_get_header();
         <aside class="lf-story__end-notes" aria-label="End notes for the story"><p><?php lf_field('story.end_notes'); ?></p></aside>
     <?php endif; ?>
 
+    <?php // After the last chapter a reader has finished the story, which is when kudos is most natural. ?>
+    <?php if (!lf_has('next.url')): ?>
+        <?php lf_kudos(); ?>
+    <?php endif; ?>
+
     <?php lf_part('chapter-nav', ['label' => 'Chapters, bottom']); ?>
 
     <?php lf_comments(); ?>

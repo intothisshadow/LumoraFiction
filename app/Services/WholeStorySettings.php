@@ -34,6 +34,7 @@ final class WholeStorySettings
     public const DEFAULTS = [
         'reading.whole_story' => true,
         'reading.whole_story_words' => PdfBuilder::MAX_WORDS,
+        'reading.kudos' => true,
     ];
 
     public const MIN_WORDS = 5000;
@@ -61,16 +62,18 @@ final class WholeStorySettings
     }
 
     /**
-     * @return array{whole_story: bool, whole_story_words: int}
+     * @return array{whole_story: bool, whole_story_words: int, kudos: bool}
      */
     public function current(): array
     {
-        return ['whole_story' => self::enabled($this->config), 'whole_story_words' => self::wordLimit($this->config)];
+        return ['whole_story' => self::enabled($this->config), 'whole_story_words' => self::wordLimit($this->config), 'kudos' => KudosService::siteEnabled($this->config)];
     }
 
     /**
-     * @param array{whole_story: bool, whole_story_words: string} $input
-     * @return array{errors: array<string, string>, values: array{whole_story: bool, whole_story_words: int}}
+     * A form or file that does not carry the kudos switch (an older page left open) keeps it as it is.
+     *
+     * @param array{whole_story: bool, whole_story_words: string, kudos?: bool} $input
+     * @return array{errors: array<string, string>, values: array{whole_story: bool, whole_story_words: int, kudos: bool}}
      */
     public function validate(array $input): array
     {
@@ -84,11 +87,11 @@ final class WholeStorySettings
             $errors['whole_story_words'] = 'Enter a whole number of words from ' . number_format(self::MIN_WORDS) . ' to ' . number_format(self::MAX_WORDS) . '.';
         }
 
-        return ['errors' => $errors, 'values' => ['whole_story' => $input['whole_story'], 'whole_story_words' => $words]];
+        return ['errors' => $errors, 'values' => ['whole_story' => $input['whole_story'], 'whole_story_words' => $words, 'kudos' => $input['kudos'] ?? KudosService::siteEnabled($this->config)]];
     }
 
     /**
-     * @param array{whole_story: bool, whole_story_words: int} $values
+     * @param array{whole_story: bool, whole_story_words: int, kudos: bool} $values
      * @return list<string> the names of the settings that changed
      */
     public function save(array $values, User $actor, string $ipAddress): array
@@ -100,7 +103,7 @@ final class WholeStorySettings
         $current = $this->current();
         $changes = [];
 
-        foreach (['whole_story' => 'reading.whole_story', 'whole_story_words' => 'reading.whole_story_words'] as $field => $setting) {
+        foreach (['whole_story' => 'reading.whole_story', 'whole_story_words' => 'reading.whole_story_words', 'kudos' => 'reading.kudos'] as $field => $setting) {
             if ($values[$field] !== $current[$field]) {
                 $changes[$setting] = ['from' => $current[$field], 'to' => $values[$field]];
             }

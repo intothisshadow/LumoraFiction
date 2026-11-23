@@ -47,6 +47,7 @@ use LumoraFiction\Services\SeriesService;
 use LumoraFiction\Services\ContentRenderer;
 use LumoraFiction\Services\DownloadPresenter;
 use LumoraFiction\Services\FollowPresenter;
+use LumoraFiction\Services\KudosPresenter;
 use LumoraFiction\Services\FrontPageSettings;
 use LumoraFiction\Services\NewsPresenter;
 use LumoraFiction\Services\NewsService;
@@ -123,6 +124,7 @@ final class ArchiveController
         private readonly ?SeriesService $series = null,
         private readonly ?CollectionService $collections = null,
         private readonly ?WholeStoryPresenter $wholeStory = null,
+        private readonly ?KudosPresenter $kudos = null,
     ) {
     }
 
@@ -253,6 +255,7 @@ final class ArchiveController
             $data['story_comments'] = $this->comments?->storySummary($story->id) ?? [];
             $data += $this->groupings($story);
             $data['whole_link'] = $this->wholeLink($story, $chapters);
+            $answered = $this->addKudos($data, $story, $user, $request, 'story');
 
             // A story told in one chapter reads on this page, so its comments sit here too.
             if ($readsHere) {
@@ -277,7 +280,9 @@ final class ArchiveController
             $this->feedLinks?->showing('story', $story->title, ['story', $story->slug]);
             $this->searchHead?->canonical(PublicUrl::story($story->slug));
 
-            return $this->themes->render('story', $data, 200, ['title' => $story->title]);
+            $response = $this->themes->render('story', $data, 200, ['title' => $story->title]);
+
+            return $answered ? $response->withHeader('Cache-Control', 'private, no-store') : $response;
         });
     }
 
@@ -420,6 +425,7 @@ final class ArchiveController
             $data += $this->readerData($user, $story, $chapter, $request->cookies, $user !== null && $this->follows->isFollowing($user, $story->id));
             $data['whole_link'] = $this->wholeLink($story, $chapters);
             $data['comments'] =$this->comments?->forChapterId($user, $chapter->id, $this->commentPage($request), PublicUrl::chapter($story->slug, $chapter->number)) ?? [];
+            $answered = $this->addKudos($data, $story, $user, $request, (string) $chapter->number);
 
             do_action('story_viewed', $story, $chapter, $user, $request);
 
@@ -427,7 +433,9 @@ final class ArchiveController
             $this->feedLinks?->showing('story', $story->title, ['story', $story->slug]);
             $this->searchHead?->canonical(PublicUrl::chapter($story->slug, $chapter->number));
 
-            return $this->themes->render('chapter', $data, 200, ['title' => $this->presenter->chapterTitle($chapter) . ' — ' . $story->title]);
+            $response = $this->themes->render('chapter', $data, 200, ['title' => $this->presenter->chapterTitle($chapter) . ' — ' . $story->title]);
+
+            return $answered ? $response->withHeader('Cache-Control', 'private, no-store') : $response;
         });
     }
 
@@ -923,6 +931,31 @@ final class ArchiveController
             'notices' => $notices,
             'continue' => null,
         ];
+    }
+
+    /**
+     * Adds the kudos panel and, right after a click, the answer to it. A page carrying an answer is private to the one
+     * visitor who clicked and must not be stored for others, which the caller does when this returns true.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function addKudos(array &$data, Story $story, ?User $user, Request $request, string $from): bool
+    {
+        if ($this->kudos === null) {
+            return false;
+        }
+
+        $data['kudos'] = $this->kudos->panel($story, $user, $from);
+        $word = $request->queryValue('kudos');
+        $notice = $this->kudos->notice($word);
+
+        if ($notice === null) {
+            return false;
+        }
+
+        $data['notices'][] = $notice;
+
+        return true;
     }
 
     /**

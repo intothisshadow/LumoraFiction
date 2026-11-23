@@ -79,7 +79,8 @@ final class AccountDeletionService
             $this->progress->deleteForUser($subject->id);
             $this->follows->deleteForUser($subject->id);
 
-            foreach (['notifications', 'user_tokens'] as $table) {
+            // The person's kudos goes with them, so the counts on the stories drop by what they gave.
+            foreach (['notifications', 'user_tokens', 'kudos'] as $table) {
                 $this->database->execute('DELETE FROM {prefix}' . $table . ' WHERE user_id = :id', ['id' => $subject->id]);
             }
 

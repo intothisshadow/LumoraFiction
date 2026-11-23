@@ -816,6 +816,7 @@ final class StoryService
             $this->database->execute('DELETE r FROM {prefix}comment_reports r JOIN {prefix}comments m ON m.id = r.comment_id WHERE m.story_id = :id', ['id' => $story->id]);
             $this->database->execute('DELETE FROM {prefix}comments WHERE story_id = :id', ['id' => $story->id]);
             $this->database->execute('DELETE FROM {prefix}comment_closures WHERE story_id = :id', ['id' => $story->id]);
+            $this->database->execute('DELETE FROM {prefix}kudos WHERE story_id = :id', ['id' => $story->id]);
             // Only the links: the series and the collections, and the other stories in them, stay as they were.
             $this->removeFromGroupings($story->id);
             $this->database->execute('DELETE FROM {prefix}stories WHERE id = :id', ['id' => $story->id]);

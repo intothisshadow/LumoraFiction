@@ -178,6 +178,9 @@ use LumoraFiction\Core\Theme\AccountNavigation;
 use LumoraFiction\Core\Theme\ReaderHead;
 use LumoraFiction\Controllers\PublicController;
 use LumoraFiction\Controllers\FollowController;
+use LumoraFiction\Controllers\KudosController;
+use LumoraFiction\Services\KudosPresenter;
+use LumoraFiction\Services\KudosService;
 use LumoraFiction\Controllers\ReaderController;
 use LumoraFiction\Controllers\ReadingListController;
 use LumoraFiction\Core\Http\PublicUrl;
@@ -292,6 +295,9 @@ final class Kernel
     public ?StoryDownloads $storyDownloads = null;
 
     public ?DownloadCounter $downloadCounter = null;
+
+    /** Kudos on stories; plugins may call it, and it is built at boot like the services around it. */
+    public ?KudosService $kudos = null;
 
     /**
      * Static pages and the object that links them from the menus, built at boot for the same reason.
@@ -564,6 +570,15 @@ final class Kernel
             $kernel->downloadCounter?->forget($storyId);
         });
 
+        $kernel->kudos = new KudosService($database, $config, $audit, $stories, (string) $config->get('secret_key', ''), $hooks);
+
+        // A click is not written to the audit log (it would swamp it), so the cached page of the story is emptied here.
+        foreach (['kudos_given', 'kudos_withdrawn'] as $hook) {
+            $hooks->addAction($hook, static function (int $storyId, string $slug) use ($kernel): void {
+                $kernel->pageCache?->purge([PurgeRules::storyTag($slug)]);
+            });
+        }
+
         $pluginCatalog = new PluginCatalog($root . '/content/plugins');
         $plugins = new PluginManager($config, $pluginCatalog, new PluginLoader($kernel, $pluginCatalog, $version['version'], $root), $audit, $hooks, $errors, $version['version']);
         (new PluginNotices($plugins))->register($hooks);
@@ -601,6 +616,8 @@ final class Kernel
         $followPresenter = new FollowPresenter();
         $account = new AccountController($kernel->themes, $kernel->auth, $kernel->users, $editorSettings, $flash, $kernel->config, $kernel->audit, $readerPreferences, $registrationGuard, $formGuard, $storyFollows, $kernel->privacy, $commentService);
         $privacyPages = new PrivacyController($kernel->themes, $kernel->auth, $flash, $kernel->accountExporter ?? throw new \LogicException('Built at boot.'), $kernel->accountDeletion ?? throw new \LogicException('Built at boot.'), $kernel->privacy ?? throw new \LogicException('Built at boot.'), $kernel->audit);
+        $kudosService = $kernel->kudos ?? throw new \LogicException('Built at boot.');
+        $kudosPresenter = new KudosPresenter($kudosService);
         $cardFacts = new StoryCardFacts($chapters, $taxonomy);
         $reader = new ReaderController($kernel->themes, $kernel->auth, $bookmarks, $bookmarkPresenter, $stories, $presenter, $kernel->users, $flash, $storyFollows, $followPresenter, $cardFacts);
         $readingProgress = new ReadingProgressService($kernel->database, $stories);
@@ -646,6 +663,7 @@ final class Kernel
             $kernel->series,
             $kernel->collections,
             new WholeStoryPresenter($presenter, $renderer, $commentPresenter),
+            $kudosPresenter,
         );
         $newsPages =new NewsController($kernel->themes, $news, $newsPresenter, $kernel->auth, $kernel->config, $kernel->feedLinks);
 
@@ -718,6 +736,10 @@ final class Kernel
         // Before the chapter route, whose number placeholder would otherwise take the word "full".
         $kernel->router->get(PublicUrl::WHOLE_STORY, $archive->wholeStory(...), 'story.full');
         $kernel->router->get(PublicUrl::CHAPTER, $archive->chapter(...), 'chapter');
+
+        $kudosPages = new KudosController($kernel->themes, $kernel->auth, $stories, $chapters, $kudosService);
+        $kernel->router->post(PublicUrl::KUDOS, $kudosPages->give(...), 'story.kudos');
+        $kernel->router->post(PublicUrl::KUDOS_WITHDRAW, $kudosPages->withdraw(...), 'story.kudos.withdraw');
 
         $commentPages = new CommentController($kernel->themes, $kernel->auth, $commentService, $commentPresenter, $kernel->commentGuard ?? throw new \LogicException('Built at boot.'), $stories, $chapters, $flash);
         $kernel->router->post(PublicUrl::COMMENT_POST, $commentPages->post(...), 'comment.post');
@@ -796,7 +818,7 @@ final class Kernel
             new TermSuggestController($kernel->auth, $taxonomy),
             new AuthorProfileController($kernel->auth, $view, $flash, $authorProfiles, $editor, $kernel->downloadAccess, $kernel->config),
             new TaxonomyController($kernel->auth, $view, $flash, $taxonomy, new ClassificationLabelSettings($kernel->config, $kernel->database, $kernel->audit)),
-            new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess)),
+            new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess), $kernel->kudos),
             new ChapterController($kernel->auth, $view, $flash, $stories, $chapters, $editor, $renderer, $kernel->users, $kernel->themes, $presenter, $kernel->comments),
             new ReviewController($kernel->auth, $view, $flash, $stories, $chapters, $kernel->users),
             new UsersController($kernel->auth, $view, $flash, new UserAdminService($kernel->database, $kernel->users, $stories, $kernel->audit, $kernel->config, $kernel->hooks, $kernel->auth), $kernel->users, $stories, $kernel->config, $authorProfiles),

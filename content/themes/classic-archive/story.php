@@ -47,6 +47,7 @@ $groups = lf_items('term_groups');
         <div class="lf-story__tools">
             <?php lf_part('bookmark-buttons'); ?>
             <?php lf_part('follow-button'); ?>
+            <?php lf_kudos(); ?>
         </div>
         <?php lf_downloads(); ?>
     </header>

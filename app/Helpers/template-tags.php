@@ -108,6 +108,17 @@ if (!function_exists('lf_downloads')) {
     }
 }
 
+if (!function_exists('lf_kudos')) {
+    /**
+     * Prints the kudos button and count through the theme's kudos part, or nothing when kudos is switched off for the
+     * site or for this story. Whether and how it works is decided in core, so a theme only places it.
+     */
+    function lf_kudos(): void
+    {
+        ThemeContext::current()?->part('kudos');
+    }
+}
+
 if (!function_exists('lf_theme_switch')) {
     /**
      * Prints the theme switcher through the theme's theme-switch part: a small form that works without a script. It prints

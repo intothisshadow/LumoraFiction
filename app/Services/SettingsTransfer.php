@@ -504,9 +504,9 @@ final class SettingsTransfer
             ],
             'reading' => [
                 'label' => 'Reading',
-                'fields' => ['whole_story' => 'bool', 'whole_story_words' => 'int'],
+                'fields' => ['whole_story' => 'bool', 'whole_story_words' => 'int', 'kudos' => 'bool'],
                 'current' => fn (): array => $this->wholeStory->current(),
-                'validate' => fn (array $in): array => $this->wholeStory->validate(['whole_story' => $in['whole_story'], 'whole_story_words' => (string) $in['whole_story_words']]),
+                'validate' => fn (array $in): array => $this->wholeStory->validate(['whole_story' => $in['whole_story'], 'whole_story_words' => (string) $in['whole_story_words'], 'kudos' => (bool) $in['kudos']]),
                 'save' => function (array $values, User $actor, string $ip): void {
                     $this->wholeStory->save($values, $actor, $ip);
                 },

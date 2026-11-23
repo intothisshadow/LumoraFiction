@@ -2368,8 +2368,43 @@ html[data-lf-reader-mode="on"]:has([data-lf-reader-exit]) .lf-chapter__text p {
     margin: 1rem 0 0;
 }
 
-.lf-story__tools :is(.lf-bookmarks, .lf-follow) {
+.lf-story__tools :is(.lf-bookmarks, .lf-follow, .lf-kudos) {
     margin: 0;
+}
+
+/* Kudos: a one-click "I liked this" on a story page and after the last chapter. The form works without scripts. */
+
+.lf-kudos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    margin: 0.75rem 0 0;
+}
+
+.lf-kudos__form {
+    margin: 0;
+}
+
+.lf-kudos__button--withdraw {
+    background: var(--lf-surface);
+    color: var(--lf-link);
+    border: 1px solid var(--lf-control-border);
+}
+
+.lf-kudos__given,
+.lf-kudos__count {
+    margin: 0;
+    color: var(--lf-muted);
+    font-size: 0.95rem;
+}
+
+.lf-kudos__count {
+    font-weight: 600;
+}
+
+.lf-kudos--given .lf-kudos__count {
+    color: var(--lf-text);
 }
 
 /* Story downloads: a button that opens a short list of formats. It is a details element, so it works without scripts and from the keyboard. */

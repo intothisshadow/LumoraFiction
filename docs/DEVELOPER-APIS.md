@@ -65,6 +65,8 @@ Lower priorities run first, and callbacks with the same priority run in the orde
 | `story_trashed` | `int $storyId` | After a story has been moved to the trash and saved. It is already unpublished by then. |
 | `story_deleted` | `int $storyId` | After a story and everything of it has been deleted for good, by a person or by the retention period. Use it to remove what a plugin keeps about the story. |
 | `story_added_to_series` | `int $storyId`, `int $seriesId` | After a story has been put in a series, or moved into another one. |
+| `kudos_given` | `int $storyId`, `string $slug`, `?int $userId` | After a visitor has left kudos on a story, with the account's number or null for a guest. It is not written to the audit log (it would swamp it), so listen here to know. Never store anything that identifies a guest. |
+| `kudos_withdrawn` | `int $storyId`, `string $slug`, `int $userId` | After a signed-in reader has taken their kudos back. |
 | `story_removed_from_series` | `int $storyId`, `int $seriesId` | After a story has left a series: taken out by its author, moved to another series, or left behind by a deleted series. Deleting the story itself fires `story_deleted` only. |
 | `story_added_to_collection` | `int $storyId`, `int $collectionId` | After a story is really in a collection: put there by its author where no approval is needed, or approved by the curator. A story still waiting in the queue does not fire it. |
 | `story_removed_from_collection` | `int $storyId`, `int $collectionId` | After an approved story leaves a collection (the curator took it out, its author withdrew it, or the collection was deleted). A submission turned down while it was still waiting does not fire it. |

@@ -68,6 +68,7 @@ final class ArchiveSettingsController extends AdminController
         $result = $this->wholeStory->validate([
             'whole_story' => $request->checked('whole_story'),
             'whole_story_words' => (string) $request->input('whole_story_words'),
+            'kudos' => $request->checked('kudos'),
         ]);
 
         if (!$this->validToken($request, self::READING_TOKEN)) {

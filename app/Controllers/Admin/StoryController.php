@@ -47,6 +47,7 @@ use LumoraFiction\Services\GroupingException;
 use LumoraFiction\Services\GroupingSettings;
 use LumoraFiction\Services\ImportSettings;
 use LumoraFiction\Services\SeriesService;
+use LumoraFiction\Services\KudosService;
 use LumoraFiction\Services\StoryBulkService;
 use LumoraFiction\Services\StoryPermissionException;
 use LumoraFiction\Services\StoryPresenter;
@@ -90,6 +91,7 @@ final class StoryController extends WriterController
         private readonly ?CommentService $comments = null,
         private readonly ?SeriesService $series = null,
         private readonly ?StoryBulkService $bulkService = null,
+        private readonly ?KudosService $kudos = null,
     ) {
         parent::__construct($auth, $view, $flash);
     }
@@ -231,6 +233,11 @@ final class StoryController extends WriterController
 
             if ($choice !== null) {
                 $this->downloads?->setChoice($user, $story->id, $choice, $request->ip());
+            }
+
+            // The marker says the form carried the box, so a form without it (an older page left open) leaves the switch alone.
+            if ($request->input('kudos_sent') !== null) {
+                $this->kudos?->setAllowed($user, $story->id, $request->checked('allow_kudos'), $request->ip());
             }
         } catch (StoryValidationException $exception) {
             return $this->formPage($request, $user, $story, $values, $state, $exception->errors, 422);
@@ -691,6 +698,7 @@ final class StoryController extends WriterController
             'stories' => $stories,
             'owners' => $scope === 'all' ? $this->users->displayNames(array_map(static fn (Story $story): int => $story->ownerId, $stories)) : [],
             'chapterCounts' => $this->chapters->countsForStories($ids),
+            'kudosCounts' => $this->kudos?->countsFor($ids) ?? [],
             'unrated' => $this->taxonomy->withoutRating(array_map(static fn (Story $story): int => $story->id, array_values(array_filter($stories, static fn (Story $story): bool => in_array($story->state, [PublicationState::Published, PublicationState::Pending], true))))),
             'sort' => $sort,
             'filters' => $filters,
@@ -850,6 +858,7 @@ final class StoryController extends WriterController
             'downloadChoices' => $story === null ? [] : $this->downloadChoices($story),
             'authorAllowsDownloads' => $story !== null && $this->downloads !== null && $this->downloads->authorAllows($story->ownerId),
             'downloadsSiteOn' => $this->config !== null && DownloadSettings::enabled($this->config),
+            'kudosPanel' => $story === null || $this->kudos === null ? null : ['allowed' => $this->kudos->storyAllows($story->id), 'count' => $this->kudos->count($story->id), 'site' => $this->config === null || KudosService::siteEnabled($this->config)],
             'authorProfileUrl' => $story !== null && $story->ownerId === $user->id ? AdminUrl::to('profile') : '',
             'cover' => $story === null ? ['thumb' => '', 'full' => '', 'alt' => ''] : $this->presenter->cover($story),
             'coverAvailable' => CoverImageStore::isAvailable(),

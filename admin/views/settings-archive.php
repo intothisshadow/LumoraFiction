@@ -30,7 +30,7 @@ use LumoraFiction\Helpers\Html;
 /** @var array<string, string> $applied the starter list last applied to each list */
 /** @var string $presetUrl */
 /** @var string $presetToken */
-/** @var array{whole_story: bool, whole_story_words: int} $reading */
+/** @var array{whole_story: bool, whole_story_words: int, kudos: bool} $reading */
 /** @var array<string, string> $readingErrors */
 /** @var string $readingToken */
 /** @var string $readingAction */
@@ -160,6 +160,16 @@ $modeHints = [
             <input type="text" id="whole_story_words" name="whole_story_words" inputmode="numeric" value="<?= Html::e((string) $reading['whole_story_words']) ?>" maxlength="7" aria-describedby="whole_story_words_hint<?= isset($readingErrors['whole_story_words']) ? ' whole_story_words_error' : '' ?>">
             <p class="lf-hint" id="whole_story_words_hint">From <?= number_format($wordLimits['min']) ?> to <?= number_format($wordLimits['max']) ?>. A longer story shows the chapters that fit, says so, and links to the next chapter on its own page. The same limit is used for PDF downloads by default.</p>
             <?php if (isset($readingErrors['whole_story_words'])): ?><p class="lf-error" id="whole_story_words_error"><?= Html::e($readingErrors['whole_story_words']) ?></p><?php endif; ?>
+        </div>
+    </fieldset>
+
+    <fieldset class="lf-card">
+        <legend>Kudos</legend>
+
+        <div class="lf-choice">
+            <input type="checkbox" id="kudos" name="kudos" value="1"<?= $reading['kudos'] ? ' checked' : '' ?> aria-describedby="kudos_hint">
+            <label for="kudos">Let readers leave kudos on stories</label>
+            <p class="lf-hint" id="kudos_hint">A one-click &ldquo;I liked this&rdquo; for a whole story, open to guests as well as readers with an account; each person can give one per story. Guests are told apart only by a coded form of their address and browser, so a guest on a shared connection may find kudos already given. Each writer can also switch kudos off for their own stories. Switching it off here hides the button and the count and stops new kudos; the kudos already given are kept, and come back if you switch it on again.</p>
         </div>
     </fieldset>
 

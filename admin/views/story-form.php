@@ -44,6 +44,7 @@ use LumoraFiction\Models\WorkStatus;
 /** @var list<array{value: string, label: string, selected: bool}> $downloadChoices the story's download choices, empty when the story is new */
 /** @var bool $authorAllowsDownloads whether the owner's default allows downloads */
 /** @var bool $downloadsSiteOn whether downloads are switched on for the whole site */
+/** @var array{allowed: bool, count: int, site: bool}|null $kudosPanel the story's kudos switch and count, null for a story not yet saved */
 /** @var string $authorProfileUrl */
 /** @var list<array{title: string, html: string}> $panels panels added by plugins; the markup is trusted, so the plugin must escape it */
 /** @var array{title: int, summary: int, notes: int, disclaimer: int, cover_alt: int} $limits */
@@ -275,6 +276,18 @@ $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class
                     <?php endforeach; ?>
                 </select>
                 <p class="lf-hint" id="download_choice_hint">The author's default for all their stories is <?= $authorAllowsDownloads ? 'to allow downloads' : 'not to allow downloads' ?><?= $authorProfileUrl === '' ? '' : ', which you can change on <a href="' . Html::e($authorProfileUrl) . '">your author profile</a>' ?>. A choice made here for this one story wins over that default.<?= $downloadsSiteOn ? '' : ' Downloads are switched off for the whole site at the moment, so nothing here has an effect until an Administrator switches them on.' ?></p>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($kudosPanel !== null): ?>
+        <section class="lf-card" aria-labelledby="kudos-heading">
+            <h2 id="kudos-heading">Kudos</h2>
+            <div class="lf-choice">
+                <input type="hidden" name="kudos_sent" value="1">
+                <input type="checkbox" id="allow_kudos" name="allow_kudos" value="1"<?= $kudosPanel['allowed'] ? ' checked' : '' ?> aria-describedby="allow_kudos_hint">
+                <label for="allow_kudos">Allow kudos on this story</label>
+                <p class="lf-hint" id="allow_kudos_hint">Readers and guests can leave a one-click kudos for the whole story. This story has <?= Html::e(number_format($kudosPanel['count'])) ?> kudos. Switching it off hides the button and the count from readers and stops new kudos; the ones already given are kept and come back if you switch it on again.<?= $kudosPanel['site'] ? '' : ' Kudos are switched off for the whole site at the moment, so nothing here has an effect until an Administrator switches them on.' ?></p>
             </div>
         </section>
     <?php endif; ?>

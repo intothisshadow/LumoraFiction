@@ -35,6 +35,11 @@ final class PublicUrl
 
     public const DOWNLOAD = '/story/{slug}/download/{format}';
 
+    /** Fixed words after the slug, so neither can be read as a chapter number. Both only accept a POST. */
+    public const KUDOS = '/story/{slug}/kudos';
+
+    public const KUDOS_WITHDRAW = '/story/{slug}/kudos/withdraw';
+
     public const AUTHOR = '/author/{slug}';
 
     public const SERIES = '/series/{slug}';
@@ -256,6 +261,16 @@ final class PublicUrl
     public static function wholeStory(string $slug): string
     {
         return self::story($slug) . '/full';
+    }
+
+    public static function kudos(string $slug): string
+    {
+        return self::story($slug) . '/kudos';
+    }
+
+    public static function kudosWithdraw(string $slug): string
+    {
+        return self::story($slug) . '/kudos/withdraw';
     }
 
     /**

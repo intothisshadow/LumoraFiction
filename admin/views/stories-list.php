@@ -26,6 +26,7 @@ use LumoraFiction\Models\Story;
 /** @var ColumnSort $sort */
 /** @var array<int, string> $owners display names by account id; empty unless every story is listed */
 /** @var array<int, array{total: int, published: int}> $chapterCounts */
+/** @var array<int, int> $kudosCounts kudos per story id; kept even where kudos is switched off, so a writer sees what is stored */
 /** @var array{scope: string, state: string, search: string, rating: string} $filters */
 /** @var list<int> $unrated ids of listed public or waiting stories that have no rating */
 /** @var string $scope */
@@ -120,6 +121,7 @@ $statusClass = static fn (PublicationState $state): string => match ($state) {
                     <?= SortHeading::render($sort, 'status', 'Status', $listUrl, $kept) ?>
                     <?= SortHeading::render($sort, 'chapters', 'Chapters', $listUrl, $kept) ?>
                     <?= SortHeading::render($sort, 'words', 'Words', $listUrl, $kept) ?>
+                    <th scope="col">Kudos</th>
                     <?= SortHeading::render($sort, 'updated', 'Last changed', $listUrl, $kept) ?>
                 </tr>
             </thead>
@@ -143,6 +145,7 @@ $statusClass = static fn (PublicationState $state): string => match ($state) {
                         </td>
                         <td><?= (int) $counts['published'] ?> of <?= (int) $counts['total'] ?> published</td>
                         <td><?= number_format($story->wordCount) ?></td>
+                        <td><?= number_format($kudosCounts[$story->id] ?? 0) ?></td>
                         <td><time datetime="<?= Html::e($story->updatedAt->format('Y-m-d\TH:i:s')) ?>"><?= Html::e($story->updatedAt->format('Y-m-d H:i')) ?></time></td>
                     </tr>
                 <?php endforeach; ?>
