@@ -27,7 +27,9 @@ use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Models\Capability;
 use LumoraFiction\Models\Series;
+use LumoraFiction\Models\PublicationState;
 use LumoraFiction\Models\Story;
+use LumoraFiction\Services\ChapterService;
 use LumoraFiction\Models\User;
 use LumoraFiction\Models\WorkStatus;
 use LumoraFiction\Services\AuthService;
@@ -54,8 +56,33 @@ final class SeriesController extends WriterController
         private readonly SeriesService $series,
         private readonly StoryService $stories,
         private readonly Configuration $config,
+        private readonly ?ChapterService $chapters = null,
     ) {
         parent::__construct($auth, $view, $flash);
+    }
+
+    /**
+     * The numbers of the published stories among these that have no published chapter, so the editor can say they are hidden.
+     *
+     * @param list<Story> $stories
+     * @return list<int>
+     */
+    private function hiddenAmong(array $stories): array
+    {
+        if ($this->chapters === null || $stories === []) {
+            return [];
+        }
+
+        $counts = $this->chapters->countsForStories(array_map(static fn (Story $story): int => $story->id, $stories));
+        $hidden = [];
+
+        foreach ($stories as $story) {
+            if ($story->state === PublicationState::Published && ($counts[$story->id]['published'] ?? 0) === 0) {
+                $hidden[] = $story->id;
+            }
+        }
+
+        return $hidden;
     }
 
     /**
@@ -414,6 +441,8 @@ final class SeriesController extends WriterController
             'errors' => $errors,
             'errorSummary' => $this->errorSummary($errors),
             'members' => $members,
+            // Published stories with no published chapter, which readers cannot see on the series page.
+            'hiddenMembers' => $this->hiddenAmong($members),
             'available' => $available,
             'statuses' => WorkStatus::cases(),
             'csrfToken' => Csrf::token(self::TOKEN),

@@ -131,6 +131,9 @@ $statusClass = static fn (PublicationState $state): string => match ($state) {
                     <tr>
                         <td><input type="checkbox" name="ids[]" value="<?= (int) $story->id ?>" id="select_<?= (int) $story->id ?>" data-lf-select-item="story_ids" aria-label="Select <?= Html::e($story->title) ?>"></td>
                         <th scope="row"><a href="<?= Html::e($storyUrl . '/' . $story->id) ?>"><?= Html::e($story->title) ?></a>
+                            <?php if ($story->state === \LumoraFiction\Models\PublicationState::Published && (int) $counts['published'] === 0): ?>
+                                <span class="lf-badge lf-badge--quiet">Published, but hidden: no published chapter yet</span>
+                            <?php endif; ?>
                             <?php // Every listed story is one this person may manage, which is the same rule the chapter screens check again. ?>
                             <span class="lf-row-actions">
                                 <a href="<?= Html::e($storyUrl . '/' . $story->id . '/chapters') ?>" aria-label="Chapters of <?= Html::e($story->title) ?>">Chapters</a>

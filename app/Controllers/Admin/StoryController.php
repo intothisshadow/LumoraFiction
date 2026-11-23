@@ -499,6 +499,17 @@ final class StoryController extends WriterController
             . ($result['skipped'] > 0 ? ' ' . $result['skipped'] . ' could not be changed (it may not be yours, or it still lacks required classification).' : ''),
         );
 
+        // Asking about chapters for every story would make a bulk action unusable, so it says afterwards which stories are
+        // published but still hidden from readers.
+        if ($action === 'publish') {
+            $hidden = $this->hiddenAfterPublish($ids);
+
+            if ($hidden !== []) {
+                $shown = array_slice($hidden, 0, 5);
+                $this->flash->add('warning', count($hidden) . ($hidden === [] || count($hidden) === 1 ? ' of them has' : ' of them have') . ' no published chapter and stays hidden from readers: ' . implode(', ', $shown) . (count($hidden) > count($shown) ? ' and ' . (count($hidden) - count($shown)) . ' more' : '') . '. They are marked "Published, but hidden" in the list.');
+            }
+        }
+
         return Response::redirect($back, 303);
     }
 
@@ -738,6 +749,22 @@ final class StoryController extends WriterController
             return $this->formPage($request, $user, $story, $this->valuesOf($story), $this->termState(null, $story), ['form' => self::STALE_FORM], 400);
         }
 
+        // Readers see a story only once it has a published chapter, so before publishing the writer is asked about the
+        // chapters still in draft. Nothing is ever published for them without their say-so.
+        if ($publish && $request->input('chosen') !== '1') {
+            try {
+                $chapters = $this->chapters->listForWriter($user, $story->id);
+            } catch (StoryPermissionException $exception) {
+                return $this->missing($exception->getMessage());
+            }
+
+            $drafts = array_values(array_filter($chapters, static fn (Chapter $chapter): bool => $chapter->state !== PublicationState::Published));
+
+            if ($chapters === [] || $drafts !== []) {
+                return $this->publishStep($request, $user, $story, $chapters, $drafts);
+            }
+        }
+
         try {
             $result = $publish ? $this->stories->publish($user, $story->id, $request->ip()) : $this->stories->unpublish($user, $story->id, $request->ip());
         } catch (StoryValidationException $exception) {
@@ -746,14 +773,100 @@ final class StoryController extends WriterController
             return $this->missing($exception->getMessage());
         }
 
+        $published = $publish && $request->input('choice') === 'with' ? $this->publishChosenChapters($user, $story, $request) : 0;
+        $withChapters = $published > 0 ? ' ' . ($published === 1 ? 'Its ticked chapter is published too.' : 'Its ' . $published . ' ticked chapters are published too.') : '';
+
         $this->flash->add('success', match ($result->state) {
-            PublicationState::Published => 'The story is published.',
-            PublicationState::Pending => 'The story was sent for approval. It stays hidden from readers until it is approved.',
+            PublicationState::Published => 'The story is published.' . $withChapters,
+            PublicationState::Pending => 'The story was sent for approval. It stays hidden from readers until it is approved.' . $withChapters,
             PublicationState::Unpublished => 'The story is no longer visible to readers.',
             PublicationState::Draft => 'The story is a draft again.',
         });
 
+        // A story with no published chapter is public in name only, so the writer is told, not left to find out later.
+        if ($publish && $result->state === PublicationState::Published && ($this->chapters->countsForStories([$story->id])[$story->id]['published'] ?? 0) === 0) {
+            $this->flash->add('warning', 'No chapter of this story is published yet, so readers cannot see it. Publish a chapter to make it visible.');
+        }
+
         return Response::redirect(AdminUrl::to(self::PATH . '/' . $story->id), 303);
+    }
+
+    /**
+     * The titles of those stories that are now published but have no published chapter.
+     *
+     * @param list<int> $ids
+     * @return list<string>
+     */
+    private function hiddenAfterPublish(array $ids): array
+    {
+        $counts = $this->chapters->countsForStories($ids);
+        $titles = [];
+
+        foreach ($ids as $id) {
+            $story = $this->stories->find($id);
+
+            if ($story !== null && $story->state === PublicationState::Published && ($counts[$id]['published'] ?? 0) === 0) {
+                $titles[] = $story->title;
+            }
+        }
+
+        return $titles;
+    }
+
+    /**
+     * The short step shown before a story is published while it has chapters in draft, or none at all. The first chapter is
+     * ticked when nothing is public yet, since a story with no published chapter would stay hidden.
+     *
+     * @param list<Chapter> $chapters every chapter of the story
+     * @param list<Chapter> $drafts the ones not published
+     */
+    private function publishStep(Request $request, User $user, Story $story, array $chapters, array $drafts): Response
+    {
+        $nothingPublic = count($chapters) === count($drafts);
+        $rows = [];
+
+        foreach ($drafts as $index => $chapter) {
+            $rows[] = ['id' => $chapter->id, 'number' => $chapter->number, 'title' => $chapter->title, 'checked' => $nothingPublic && $index === 0];
+        }
+
+        return $this->view->render('story-publish-step', [
+            'story' => $story,
+            'chapters' => $rows,
+            'noChapters' => $chapters === [],
+            'trusted' => $this->stories->publishesDirectly($user, $story),
+            'csrfToken' => Csrf::token(self::TOKEN_ACTION),
+            'action' => AdminUrl::to(self::PATH . '/' . $story->id . '/publish'),
+            'backUrl' => AdminUrl::to(self::PATH . '/' . $story->id),
+            'addChapterUrl' => AdminUrl::to(self::PATH . '/' . $story->id . '/chapters/new'),
+        ], $user, 'Publish the story', self::PATH, $this->flash->pull($request->cookies));
+    }
+
+    /**
+     * Publishes the chapters the writer ticked, one at a time through the chapter service, so each is checked for who may
+     * change it and recorded on its own. A chapter that is not this story's, or cannot be changed, is skipped.
+     *
+     * @return int how many were published
+     */
+    private function publishChosenChapters(User $user, Story $story, Request $request): int
+    {
+        $count = 0;
+
+        foreach (array_slice(array_values(array_unique(BulkResult::ids($request->inputList('chapters')))), 0, BulkResult::LIMIT) as $id) {
+            $chapter = $this->chapters->find($id);
+
+            if ($chapter === null || $chapter->storyId !== $story->id || $chapter->isTrashed() || $chapter->state === PublicationState::Published) {
+                continue;
+            }
+
+            try {
+                $this->chapters->publish($user, $id, $request->ip());
+                $count++;
+            } catch (StoryPermissionException) {
+                continue;
+            }
+        }
+
+        return $count;
     }
 
     /**
@@ -854,6 +967,7 @@ final class StoryController extends WriterController
             'commentAction' => AdminUrl::to('comments/closure'),
             'commentToken' => Csrf::token('admin_comments'),
             'chapterCount' => $story === null ? 0 : ($this->chapters->countsForStories([$story->id])[$story->id]['total'] ?? 0),
+            'publishedChapters' => $story === null ? 0 : ($this->chapters->countsForStories([$story->id])[$story->id]['published'] ?? 0),
             'panels' => $story === null ? [] : $this->pluginPanels($story, $user),
             'downloadChoices' => $story === null ? [] : $this->downloadChoices($story),
             'authorAllowsDownloads' => $story !== null && $this->downloads !== null && $this->downloads->authorAllows($story->ownerId),

@@ -912,7 +912,7 @@ final class Kernel
                 $version,
                 new TimeZoneSettings($kernel->config, $kernel->database, $kernel->audit),
             )),
-            new SeriesController($kernel->auth, $view, $flash, $kernel->series ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config),
+            new SeriesController($kernel->auth, $view, $flash, $kernel->series ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config, $chapters),
             new CollectionController($kernel->auth, $view, $flash, $kernel->collections ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config),
             new GroupingSettingsController($kernel->auth, $view, $flash, new GroupingSettings($kernel->config, $kernel->database, $kernel->audit)),
             new ImportController($kernel->auth, $view, $flash, $kernel->imports ?? throw new \LogicException('Built at boot.'), $kernel->config),

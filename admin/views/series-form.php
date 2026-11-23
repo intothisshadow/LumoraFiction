@@ -31,6 +31,7 @@ use LumoraFiction\Models\WorkStatus;
 /** @var string $csrfToken */
 /** @var string $action */
 /** @var string $baseUrl */
+/** @var list<int> $hiddenMembers published stories of the series with no published chapter */
 /** @var string $storyUrl */
 /** @var string $publicUrl */
 /** @var array{title: int, summary: int} $limits */
@@ -90,6 +91,9 @@ $describe = static fn (string $name): string => ' aria-describedby="' . Html::e(
                         <?= BulkBar::input('series_ids', 'lf-bulk-series', $story->id, 'Select ' . $story->title) ?>
                         <a href="<?= Html::e($storyUrl . '/' . $story->id) ?>"><?= Html::e($story->title) ?></a>
                         <span class="lf-hint"><?= Html::e($story->state->label()) ?></span>
+                        <?php if (in_array($story->id, $hiddenMembers, true)): ?>
+                            <span class="lf-badge lf-badge--quiet">Hidden from readers: no published chapter yet</span>
+                        <?php endif; ?>
                         <span class="lf-series-members__actions">
                             <?php foreach (['up' => 'Move up', 'down' => 'Move down'] as $direction => $label): ?>
                                 <?php if (($direction === 'up' && $index > 0) || ($direction === 'down' && $index < count($members) - 1)): ?>

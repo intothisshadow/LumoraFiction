@@ -44,6 +44,7 @@ use LumoraFiction\Models\WorkStatus;
 /** @var list<array{value: string, label: string, selected: bool}> $downloadChoices the story's download choices, empty when the story is new */
 /** @var bool $authorAllowsDownloads whether the owner's default allows downloads */
 /** @var bool $downloadsSiteOn whether downloads are switched on for the whole site */
+/** @var int $publishedChapters how many of the story's chapters are published */
 /** @var array{allowed: bool, count: int, site: bool}|null $kudosPanel the story's kudos switch and count, null for a story not yet saved */
 /** @var string $authorProfileUrl */
 /** @var list<array{title: string, html: string}> $panels panels added by plugins; the markup is trusted, so the plugin must escape it */
@@ -309,8 +310,10 @@ $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class
         <p>This story is <strong><?= Html::e(strtolower($story->state->label())) ?></strong>.
             <?php if ($story->state === PublicationState::Pending): ?>
                 It is waiting for approval and is hidden from readers until then.
+            <?php elseif ($story->state === PublicationState::Published && (int) $publishedChapters === 0): ?>
+                <span class="lf-badge lf-badge--quiet">Published, but hidden</span> No chapter is published yet, so readers cannot see it. Publish a chapter to make it visible.
             <?php elseif ($story->state === PublicationState::Published): ?>
-                Readers can see it once it has at least one published chapter.
+                Readers can see it, since it has a published chapter.
             <?php else: ?>
                 Only you and the site staff can see it.
             <?php endif; ?>
