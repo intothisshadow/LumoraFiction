@@ -31,6 +31,7 @@ use LumoraFiction\Services\CommentException;
 use LumoraFiction\Services\CommentGuard;
 use LumoraFiction\Services\CommentPresenter;
 use LumoraFiction\Services\CommentService;
+use LumoraFiction\Services\NewsService;
 use LumoraFiction\Services\StoryService;
 
 /**
@@ -52,7 +53,59 @@ final class CommentController
         private readonly StoryService $stories,
         private readonly ChapterService $chapters,
         private readonly FlashMessages $flash,
+        private readonly ?NewsService $news = null,
     ) {
+    }
+
+    /**
+     * Posts a comment under a news post. Whether the post takes comments is decided again in CommentService, so a
+     * hand-made request to a post with comments off is refused like a chapter that is closed.
+     *
+     * @param array<string, string> $params
+     */
+    public function postOnNews(array $params, Request $request): Response
+    {
+        $user = $this->auth->user($request->cookies);
+
+        if ($user === null) {
+            return $this->mustSignIn();
+        }
+
+        $post = $this->news?->findPublicBySlug($params['slug'] ?? '');
+
+        if ($post === null) {
+            return $this->themes->notFound()->withHeader('Cache-Control', 'private, no-store');
+        }
+
+        $body = $request->input('body') ?? '';
+        $back = PublicUrl::newsPost($post->slug);
+
+        if (!Csrf::verify(CommentPresenter::POST_ACTION, $request->input('csrf_token'), $request->cookies)) {
+            return $this->newsFormPage($user, $post->slug, $body, self::EXPIRED, 400, $back);
+        }
+
+        try {
+            $clean = $this->comments->cleanBody($body);
+            $verdict = $this->guard->inspect($request, $user, $clean, CommentPresenter::POST_ACTION);
+
+            if ($verdict['outcome'] === CommentGuard::RETRY) {
+                return $this->newsFormPage($user, $post->slug, $body, $verdict['error'], 422, $back);
+            }
+
+            $result = $this->comments->postOnNews($user, $post->id, $clean, $request->ip(), $verdict['outcome'] === CommentGuard::SPAM);
+        } catch (CommentException $exception) {
+            return $this->newsFormPage($user, $post->slug, $body, $exception->getMessage(), 422, $back);
+        }
+
+        if ($result['held'] || $result['spam']) {
+            $this->flash->add('info', 'Thank you. Your comment is waiting for approval and will appear once a moderator has seen it.');
+            $anchor = '#comments';
+        } else {
+            $this->flash->add('success', 'Your comment was posted.');
+            $anchor = '#comment-' . $result['comment']->id;
+        }
+
+        return Response::redirect($back . $anchor, 303)->withHeader('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -126,9 +179,9 @@ final class CommentController
         }
 
         $parent = $this->comments->find($this->id($params));
-        $target = $parent === null ? null : $this->comments->target($parent->chapterId);
+        $place = $parent === null ? null : $this->placeOf($parent);
 
-        if ($parent === null || $target === null || !$this->comments->isReplyable($parent) || $this->comments->isClosed($target['story_id'], $target['chapter_id'])) {
+        if ($parent === null || $place === null || !$this->comments->isReplyable($parent) || $place['closed']) {
             return $this->gone($request, 'That comment cannot be replied to.');
         }
 
@@ -147,9 +200,9 @@ final class CommentController
         }
 
         $parent = $this->comments->find($this->id($params));
-        $target = $parent === null ? null : $this->comments->target($parent->chapterId);
+        $place = $parent === null ? null : $this->placeOf($parent);
 
-        if ($parent === null || $target === null) {
+        if ($parent === null || $place === null) {
             return $this->gone($request, 'That comment cannot be replied to.');
         }
 
@@ -167,13 +220,15 @@ final class CommentController
                 return $this->replyPage($user, $parent, $body, $verdict['error'], 422);
             }
 
-            // The chapter comes from the comment being answered, never from the request.
-            $result = $this->comments->post($user, $parent->chapterId, $clean, $request->ip(), $verdict['outcome'] === CommentGuard::SPAM, $parent->id);
+            // The chapter or news post comes from the comment being answered, never from the request.
+            $result = $parent->isOnNews()
+                ? $this->comments->postOnNews($user, $parent->newsId, $clean, $request->ip(), $verdict['outcome'] === CommentGuard::SPAM, $parent->id)
+                : $this->comments->post($user, $parent->chapterId, $clean, $request->ip(), $verdict['outcome'] === CommentGuard::SPAM, $parent->id);
         } catch (CommentException $exception) {
             return $this->replyPage($user, $parent, $body, $exception->getMessage(), 422);
         }
 
-        $chapter = PublicUrl::chapter($target['story_slug'], $target['number']);
+        $chapter = $place['url'];
 
         if ($result['held'] || $result['spam']) {
             $this->flash->add('info', 'Thank you. Your reply is waiting for approval and will appear once a moderator has seen it.');
@@ -183,7 +238,7 @@ final class CommentController
             $this->flash->add('success', 'Your reply was posted.');
             $anchor = '#comment-' . $result['comment']->id;
             // The reply sits with its parent, which may be on an earlier page than the newest comments.
-            $page = $this->comments->threadPage($parent->id, $parent->chapterId, $target['owner_id'], $user);
+            $page = $this->comments->threadPage($parent->id, $parent->chapterId, $place['owner_id'], $user, $parent->newsId);
         }
 
         return Response::redirect($chapter . ($page > 1 ? '?comments_page=' . $page : '') . $anchor, 303)->withHeader('Cache-Control', 'private, no-store');
@@ -263,7 +318,7 @@ final class CommentController
 
         $this->flash->add('success', 'Your comment was changed.');
 
-        return $this->returnTo($comment->chapterId, $comment->id);
+        return $this->returnTo($comment, $comment->id);
     }
 
     /**
@@ -282,7 +337,7 @@ final class CommentController
         if (!Csrf::verify(CommentPresenter::DELETE_ACTION, $request->input('csrf_token'), $request->cookies)) {
             $this->flash->add('error', self::EXPIRED);
 
-            return $comment === null ? Response::redirect(PublicUrl::account('sign-in'), 303) : $this->returnTo($comment->chapterId, $comment->id);
+            return $comment === null ? Response::redirect(PublicUrl::account('sign-in'), 303) : $this->returnTo($comment, $comment->id);
         }
 
         if ($comment === null) {
@@ -297,7 +352,7 @@ final class CommentController
 
         $this->flash->add('success', 'The comment was deleted.');
 
-        return $this->returnTo($comment->chapterId, 0);
+        return $this->returnTo($comment, 0);
     }
 
     /**
@@ -349,7 +404,7 @@ final class CommentController
         // The same words whether this was the first report or a repeat, and never anything about who the commenter is.
         $this->flash->add('success', $added ? 'Thank you. A moderator will look at that comment.' : 'You have already reported that comment. A moderator will look at it.');
 
-        return $comment === null ? Response::redirect(PublicUrl::account('sign-in'), 303) : $this->returnTo($comment->chapterId, $comment->id);
+        return $comment === null ? Response::redirect(PublicUrl::account('sign-in'), 303) : $this->returnTo($comment, $comment->id);
     }
 
     // ---- pages --------------------------------------------------------------------------------------------------------
@@ -443,10 +498,10 @@ final class CommentController
     }
 
     /** The chapter a comment sits under, rebuilt from the database; the home page when it is no longer open. */
-    private function returnTo(int $chapterId, int $commentId): Response
+    private function returnTo(\LumoraFiction\Models\Comment $comment, int $commentId): Response
     {
-        $target = $this->comments->target($chapterId);
-        $url = $target === null ? PublicUrl::account('profile') : PublicUrl::chapter($target['story_slug'], $target['number']) . ($commentId > 0 ? '#comment-' . $commentId : '#comments');
+        $page = $this->pageOf($comment);
+        $url = $page === null ? PublicUrl::account('profile') : $page . ($commentId > 0 ? '#comment-' . $commentId : '#comments');
 
         return Response::redirect($url, 303)->withHeader('Cache-Control', 'private, no-store');
     }
@@ -454,9 +509,56 @@ final class CommentController
     private function back(int $commentId): string
     {
         $comment = $this->comments->find($commentId);
-        $target = $comment === null ? null : $this->comments->target($comment->chapterId);
+        $page = $comment === null ? null : $this->pageOf($comment);
 
-        return $target === null ? PublicUrl::account('profile') : PublicUrl::chapter($target['story_slug'], $target['number']) . '#comment-' . $commentId;
+        return $page === null ? PublicUrl::account('profile') : $page . '#comment-' . $commentId;
+    }
+
+    /** The public page a comment sits on, whether under a chapter or a news post, or null when readers can no longer open it. */
+    private function pageOf(\LumoraFiction\Models\Comment $comment): ?string
+    {
+        if ($comment->isOnNews()) {
+            $post = $this->news?->find($comment->newsId);
+
+            return $post !== null && $post->isPublished() ? PublicUrl::newsPost($post->slug) : null;
+        }
+
+        $target = $this->comments->target($comment->chapterId);
+
+        return $target === null ? null : PublicUrl::chapter($target['story_slug'], $target['number']);
+    }
+
+    /**
+     * Where a reply goes and who counts as the writer there, or null when the comment's chapter or post is not open.
+     *
+     * @return array{url: string, owner_id: int, closed: bool}|null
+     */
+    private function placeOf(\LumoraFiction\Models\Comment $comment): ?array
+    {
+        if ($comment->isOnNews()) {
+            $news = $this->comments->newsTarget($comment->newsId);
+
+            return $news === null ? null : ['url' => PublicUrl::newsPost($news['slug']), 'owner_id' => $news['owner_id'], 'closed' => false];
+        }
+
+        $target = $this->comments->target($comment->chapterId);
+
+        return $target === null ? null : [
+            'url' => PublicUrl::chapter($target['story_slug'], $target['number']),
+            'owner_id' => $target['owner_id'],
+            'closed' => $this->comments->isClosed($target['story_id'], $target['chapter_id']),
+        ];
+    }
+
+    private function newsFormPage(User $user, string $slug, string $body, string $error, int $status, string $back): Response
+    {
+        $form = $this->presenter->newsPostForm($user, $slug, $body, $error);
+
+        if ($form === null) {
+            return $this->account('Comment', [], $status, $error !== '' ? $error : 'Comments are not available to you here.', $back, 'Back to the news post');
+        }
+
+        return $this->account('Comment', [$form], $status, '', $back, 'Back to the news post');
     }
 
     /**

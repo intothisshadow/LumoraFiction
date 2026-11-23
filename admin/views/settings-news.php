@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 use LumoraFiction\Helpers\Html;
 
-/** @var array{enabled: bool, home_count: int} $values */
+/** @var array{enabled: bool, home_count: int, comments: bool} $values */
 /** @var array<string, string> $errors */
 /** @var int $maxCount */
 /** @var string $csrfToken */
@@ -45,6 +45,12 @@ use LumoraFiction\Helpers\Html;
             <input type="checkbox" id="enabled" name="enabled" value="1"<?= $values['enabled'] ? ' checked' : '' ?> aria-describedby="enabled_hint">
             <label for="enabled">Show news on the site</label>
             <p class="lf-hint" id="enabled_hint">When this is off, the News page, every news post address, the News menu link and the home page block are gone. Nothing is deleted: the posts and the <a href="<?= Html::e($newsUrl) ?>">News</a> screens in the admin stay as they are, and turning this back on brings everything back.</p>
+        </div>
+
+        <div class="lf-choice">
+            <input type="checkbox" id="comments" name="comments" value="1"<?= $values['comments'] ? ' checked' : '' ?> aria-describedby="comments_hint">
+            <label for="comments">Allow comments on news posts</label>
+            <p class="lf-hint" id="comments_hint">Adds an &ldquo;Allow comments&rdquo; box to each news post, which is off until you tick it. Comments follow the same rules, spam checks and moderation as story comments, and need comments to be turned on under Settings &rarr; Comments. Turning this off hides the comments on news posts without deleting them.</p>
         </div>
 
         <div class="lf-field<?= isset($errors['home_count']) ? ' lf-field--error' : '' ?>">

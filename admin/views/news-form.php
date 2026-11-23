@@ -21,7 +21,8 @@ use LumoraFiction\Services\NewsImageService;
 
 /** @var NewsPost|null $post */
 /** @var array<string, mixed>|null $imagePanel the picture panel's data, or null where pictures cannot be processed */
-/** @var array{title: string, content: string, content_format: string, pinned: bool, image_alt: string, image_decorative: bool} $values */
+/** @var array{title: string, content: string, content_format: string, pinned: bool, allow_comments: bool, comments_sent: bool, image_alt: string, image_decorative: bool} $values */
+/** @var bool $commentsOn */
 /** @var string $editor trusted markup from the content editor */
 /** @var array<string, string> $errors */
 /** @var string $errorSummary trusted markup from the error-summary view */
@@ -52,6 +53,15 @@ $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class
         <label for="pinned">Pin to the top</label>
         <p class="lf-hint" id="pinned_hint">Pinned posts are listed before newer ones, on the home page and on the News page.</p>
     </div>
+
+    <?php if ($commentsOn): ?>
+        <div class="lf-choice">
+            <input type="hidden" name="comments_sent" value="1">
+            <input type="checkbox" id="allow_comments" name="allow_comments" value="1"<?= $values['allow_comments'] ? ' checked' : '' ?> aria-describedby="allow_comments_hint">
+            <label for="allow_comments">Allow comments</label>
+            <p class="lf-hint" id="allow_comments_hint">Signed-in readers can comment on this post once it is published. Turning this off hides the comments already made without deleting them.</p>
+        </div>
+    <?php endif; ?>
 
     <?php if ($imagePanel !== null): ?>
         <?php

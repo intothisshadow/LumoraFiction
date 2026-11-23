@@ -67,10 +67,18 @@ final class CommentNotifier
 
     private function announce(Comment $comment): void
     {
-        $row = $this->database->fetchOne(
-            'SELECT s.owner_id, s.title AS story_title, s.slug, ch.number FROM {prefix}stories s JOIN {prefix}chapters ch ON ch.id = :chapter WHERE s.id = :story',
-            ['chapter' => $comment->chapterId, 'story' => $comment->storyId],
-        );
+        if ($comment->isOnNews()) {
+            $row = $this->database->fetchOne('SELECT author_id AS owner_id, title FROM {prefix}news_posts WHERE id = :id', ['id' => $comment->newsId]);
+            $where = $row === null ? '' : 'the news post “' . $row['title'] . '”';
+            $url = $this->absolute(PublicUrl::newsPost((string) ($this->database->fetchColumn('SELECT slug FROM {prefix}news_posts WHERE id = :id', ['id' => $comment->newsId]) ?? '')) . '#comment-' . $comment->id);
+        } else {
+            $row = $this->database->fetchOne(
+                'SELECT s.owner_id, s.title AS story_title, s.slug, ch.number FROM {prefix}stories s JOIN {prefix}chapters ch ON ch.id = :chapter WHERE s.id = :story',
+                ['chapter' => $comment->chapterId, 'story' => $comment->storyId],
+            );
+            $where = $row === null ? '' : '“' . $row['story_title'] . '”, chapter ' . (int) $row['number'];
+            $url = $row === null ? '' : $this->absolute(PublicUrl::chapter((string) $row['slug'], (int) $row['number']) . '#comment-' . $comment->id);
+        }
 
         if ($row === null) {
             return;
@@ -78,8 +86,6 @@ final class CommentNotifier
 
         $ownerId = (int) $row['owner_id'];
         $name = (string) ($this->database->fetchColumn('SELECT display_name FROM {prefix}users WHERE id = :id', ['id' => $comment->userId]) ?? '');
-        $where = '“' . $row['story_title'] . '”, chapter ' . (int) $row['number'];
-        $url = $this->absolute(PublicUrl::chapter((string) $row['slug'], (int) $row['number']) . '#comment-' . $comment->id);
 
         $parent = $comment->parentId === null ? null : $this->comments->find($comment->parentId);
 
@@ -90,7 +96,10 @@ final class CommentNotifier
         }
 
         if ($comment->userId === $ownerId) {
-            $this->tellCommenters($comment, $ownerId, $name, $where, $url);
+            // Telling earlier commenters is a chapter feature; a news post's author answering is simply a visible reply.
+            if (!$comment->isOnNews()) {
+                $this->tellCommenters($comment, $ownerId, $name, $where, $url);
+            }
 
             return;
         }

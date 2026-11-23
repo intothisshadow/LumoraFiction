@@ -90,6 +90,63 @@ final class CommentPresenter
     }
 
     /**
+     * The same bundle under a news post. Empty when the post does not take comments (its own switch, the site's news
+     * comments switch, or comments off), so a theme prints nothing.
+     *
+     * @return array<string, mixed>
+     */
+    public function forNews(?User $viewer, int $newsId, int $page, string $pageUrl): array
+    {
+        $settings = $this->comments->settings();
+        $news = $settings->enabled() ? $this->comments->newsTarget($newsId) : null;
+
+        if ($news === null) {
+            return [];
+        }
+
+        // News comments carry no chapter; the shape matches a chapter target so the shared item builder needs one code path.
+        $target = ['story_id' => 0, 'chapter_id' => 0, 'owner_id' => $news['owner_id'], 'number' => 0, 'title' => $news['title'], 'story_title' => '', 'story_slug' => ''];
+        $total = $this->comments->countThreadsForNews($newsId, $news['owner_id'], $viewer);
+        $pages = max(1, (int) ceil($total / CommentService::PER_PAGE));
+        $page = min($pages, max(1, $page));
+        $published = $this->comments->countsForNews([$newsId])[$newsId] ?? 0;
+        $entries = $this->comments->threadsForNews($newsId, $news['owner_id'], $viewer, CommentService::PER_PAGE, ($page - 1) * CommentService::PER_PAGE);
+        $replyCounts = $this->comments->replyCounts(array_map(static fn (array $entry): int => $entry['comment']->id, $entries));
+        $nested = $settings->repliesAllowed();
+        $items = [];
+
+        foreach ($entries as $entry) {
+            $items[] = $this->item($entry, $viewer, $target, false, $nested, $replyCounts);
+        }
+
+        return [
+            'anchor' => 'comments',
+            'count' => $published,
+            'count_label' => $published === 1 ? '1 comment' : number_format($published) . ' comments',
+            'closed' => false,
+            'closed_text' => 'Comments are turned off here.',
+            'items' => $items,
+            'forms' => array_values(array_filter([$this->newsPostForm($viewer, $news['slug'])])),
+            'signin' => $viewer === null ? ['text' => 'Sign in to leave a comment.', 'url' => PublicUrl::account('sign-in'), 'label' => 'Sign in'] : null,
+            'pagination' => ['page' => $page, 'pages' => $pages, 'url' => $pageUrl . (str_contains($pageUrl, '?') ? '&' : '?') . 'comments_page={page}#comments'],
+        ];
+    }
+
+    /**
+     * The form that posts a comment under a news post, or null when this person cannot.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function newsPostForm(?User $viewer, string $slug, string $body = '', string $error = ''): ?array
+    {
+        if ($viewer === null || !$this->comments->mayComment($viewer)) {
+            return null;
+        }
+
+        return $this->form(self::POST_ACTION, PublicUrl::newsCommentPost($slug), 'Post comment', [$this->bodyField($body, $error)], 'Leave a comment', $error);
+    }
+
+    /**
      * The same bundle for a chapter named by id, which the controllers that already hold a chapter use.
      *
      * @return array<string, mixed>

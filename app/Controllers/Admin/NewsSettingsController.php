@@ -68,7 +68,7 @@ final class NewsSettingsController extends AdminController
             return $user;
         }
 
-        $result = $this->settings->validate(['enabled' => $request->checked('enabled'), 'home_count' => $request->input('home_count')]);
+        $result = $this->settings->validate(['enabled' => $request->checked('enabled'), 'home_count' => $request->input('home_count'), 'comments' => $request->checked('comments')]);
 
         if (!$this->validToken($request, self::TOKEN)) {
             return $this->page($request, $user, $result['values'], ['form' => 'Your session expired, so nothing was saved. Please check the settings and save again.'], 400);
@@ -86,7 +86,7 @@ final class NewsSettingsController extends AdminController
     }
 
     /**
-     * @param array{enabled: bool, home_count: int} $values
+     * @param array{enabled: bool, home_count: int, comments: bool} $values
      * @param array<string, string> $errors
      */
     private function page(Request $request, User $user, array $values, array $errors, int $status = 200): Response

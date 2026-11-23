@@ -85,6 +85,8 @@ final class PublicUrl
 
     public const COMMENT_POST = '/story/{slug}/{number}/comment';
 
+    public const NEWS_COMMENT_POST = '/news/{slug}/comment';
+
     public const COMMENT_EDIT = '/account/comments/{id}/edit';
 
     public const COMMENT_DELETE = '/account/comments/{id}/delete';
@@ -250,6 +252,11 @@ final class PublicUrl
     public static function commentPost(string $slug, int $number): string
     {
         return self::chapter($slug, $number) . '/comment';
+    }
+
+    public static function newsCommentPost(string $slug): string
+    {
+        return self::newsPost($slug) . '/comment';
     }
 
     /**

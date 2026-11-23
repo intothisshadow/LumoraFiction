@@ -92,7 +92,7 @@ final class CommentsController extends AdminController
             'listUrl' => AdminUrl::to(self::PATH),
             'bulkUrl' => AdminUrl::to(self::PATH . '/bulk'),
             'accountUrl' => AdminUrl::to(self::PATH . '/account'),
-            'chapterUrl' => static fn (array $row): string => PublicUrl::chapter($row['story_slug'], $row['chapter_number']) . (in_array($row['comment']->status, [CommentStatus::Published, CommentStatus::Pending], true) ? '#comment-' . $row['comment']->id : ''),
+            'chapterUrl' => static fn (array $row): string => ($row['comment']->isOnNews() ? PublicUrl::newsPost($row['news_slug']) : PublicUrl::chapter($row['story_slug'], $row['chapter_number'])) . (in_array($row['comment']->status, [CommentStatus::Published, CommentStatus::Pending], true) ? '#comment-' . $row['comment']->id : ''),
             'csrfToken' => Csrf::token(self::TOKEN),
         ], $user, 'Comments', self::PATH, $this->flash->pull($request->cookies));
     }

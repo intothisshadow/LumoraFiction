@@ -695,7 +695,7 @@ final class Kernel
             new WholeStoryPresenter($presenter, $renderer, $commentPresenter),
             $kudosPresenter,
         );
-        $newsPages =new NewsController($kernel->themes, $news, $newsPresenter, $kernel->auth, $kernel->config, $kernel->feedLinks);
+        $newsPages =new NewsController($kernel->themes, $news, $newsPresenter, $kernel->auth, $kernel->config, $kernel->feedLinks, $commentPresenter);
 
         $kernel->router->get('/', $archive->home(...), 'home');
         $kernel->router->get(PublicUrl::SEARCH, $archive->search(...), 'search');
@@ -772,8 +772,9 @@ final class Kernel
         $kernel->router->post(PublicUrl::KUDOS, $kudosPages->give(...), 'story.kudos');
         $kernel->router->post(PublicUrl::KUDOS_WITHDRAW, $kudosPages->withdraw(...), 'story.kudos.withdraw');
 
-        $commentPages = new CommentController($kernel->themes, $kernel->auth, $commentService, $commentPresenter, $kernel->commentGuard ?? throw new \LogicException('Built at boot.'), $stories, $chapters, $flash);
+        $commentPages = new CommentController($kernel->themes, $kernel->auth, $commentService, $commentPresenter, $kernel->commentGuard ?? throw new \LogicException('Built at boot.'), $stories, $chapters, $flash, $news);
         $kernel->router->post(PublicUrl::COMMENT_POST, $commentPages->post(...), 'comment.post');
+        $kernel->router->post(PublicUrl::NEWS_COMMENT_POST, $commentPages->postOnNews(...), 'news.comment.post');
         $kernel->router->get(PublicUrl::COMMENT_EDIT, $commentPages->showEdit(...), 'comment.edit');
         $kernel->router->post(PublicUrl::COMMENT_EDIT, $commentPages->edit(...), 'comment.edit.submit');
         $kernel->router->get(PublicUrl::COMMENT_DELETE, $commentPages->showDelete(...), 'comment.delete.confirm');

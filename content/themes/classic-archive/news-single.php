@@ -33,5 +33,6 @@ lf_get_header();
     <div class="lf-news-post__body"><?php lf_field('post.body'); ?></div>
     <p class="lf-news-post__back"><a href="<?php lf_field('post.list_url'); ?>">&larr; All news</a></p>
 </article>
+<?php lf_comments(); ?>
 <?php
 lf_get_footer();

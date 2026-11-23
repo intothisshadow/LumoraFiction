@@ -53,7 +53,7 @@ final class NewsController extends WriterController
     private const TOKEN = 'admin_news';
 
     /** @var list<string> */
-    private const KEPT = ['title', 'content', 'content_format', 'pinned', 'image_alt'];
+    private const KEPT = ['title', 'content', 'content_format', 'pinned', 'allow_comments', 'image_alt'];
 
     public function __construct(
         AuthService $auth,
@@ -168,7 +168,7 @@ final class NewsController extends WriterController
     {
         $user = $this->staff($request, self::PATH);
 
-        return $user instanceof Response ? $user : $this->formPage($request, $user, null, ['title' => '', 'content' => '', 'content_format' => '', 'pinned' => false, 'image_alt' => '', 'image_decorative' => false], [], 200);
+        return $user instanceof Response ? $user : $this->formPage($request, $user, null, ['title' => '', 'content' => '', 'content_format' => '', 'pinned' => false, 'allow_comments' => false, 'comments_sent' => false, 'image_alt' => '', 'image_decorative' => false], [], 200);
     }
 
     /**
@@ -192,6 +192,7 @@ final class NewsController extends WriterController
 
         try {
             $post = $created = $this->news->create($user, $this->serviceInput($values), $request->ip());
+            $post = $this->applyComments($user, $post, $values, $request);
             $post = $this->applyImage($user, $post, $request);
             $post = $this->applyAction($user, $post, $request);
         } catch (NewsValidationException $exception) {
@@ -254,6 +255,7 @@ final class NewsController extends WriterController
         try {
             $post = $this->news->update($user, $post->id, $this->serviceInput($values), $request->ip());
             $saved = true;
+            $post = $this->applyComments($user, $post, $values, $request);
             $post = $this->applyImage($user, $post, $request);
             $post = $this->applyAction($user, $post, $request);
         } catch (NewsValidationException $exception) {
@@ -414,6 +416,23 @@ final class NewsController extends WriterController
     }
 
     /**
+     * Applies the post's own comments switch when the form carried it.
+     *
+     * @param array<string, mixed> $values
+     * @throws NewsPermissionException
+     */
+    private function applyComments(User $user, NewsPost $post, array $values, Request $request): NewsPost
+    {
+        if (($values['comments_sent'] ?? false) !== true || $post->allowComments === ($values['allow_comments'] ?? false)) {
+            return $post;
+        }
+
+        $this->news->setAllowComments($user, $post->id, (bool) $values['allow_comments'], $request->ip());
+
+        return $this->news->find($post->id) ?? $post;
+    }
+
+    /**
      * Applies what the picture panel sent: a new upload, an earlier upload that was ticked, the description, or the
      * removal. A form without the panel (this server cannot process pictures) changes nothing.
      *
@@ -546,6 +565,7 @@ final class NewsController extends WriterController
                 'delete' => AdminUrl::to(self::PATH . '/' . $post->id . '/delete'),
             ],
             'titleMax' => NewsService::TITLE_MAX,
+            'commentsOn' => NewsSettings::commentsOn($this->config),
         ], $user, $post === null ? 'Add a news post' : 'Edit news post', self::PATH, $this->flash->pull($request->cookies), $status);
     }
 
@@ -604,6 +624,9 @@ final class NewsController extends WriterController
             'content' => $request->input('content') ?? '',
             'content_format' => $request->input('content_format') ?? '',
             'pinned' => $request->checked('pinned'),
+            'allow_comments' => $request->checked('allow_comments'),
+            // The box is drawn only while news comments are on for the site; a form without it must not switch a post's setting off.
+            'comments_sent' => $request->checked('comments_sent'),
             'image_alt' => $request->input('image_alt') ?? '',
             'image_decorative' => $request->checked('image_decorative'),
         ];
@@ -614,7 +637,7 @@ final class NewsController extends WriterController
      */
     private function valuesOf(NewsPost $post): array
     {
-        return ['title' => $post->title, 'content' => $post->content, 'content_format' => $post->format->value, 'pinned' => $post->pinned, 'image_alt' => $post->imageAlt, 'image_decorative' => $post->imageDecorative];
+        return ['title' => $post->title, 'content' => $post->content, 'content_format' => $post->format->value, 'pinned' => $post->pinned, 'allow_comments' => $post->allowComments, 'comments_sent' => false, 'image_alt' => $post->imageAlt, 'image_decorative' => $post->imageDecorative];
     }
 
     /**

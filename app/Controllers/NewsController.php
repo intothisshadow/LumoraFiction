@@ -25,6 +25,7 @@ use LumoraFiction\Core\Theme\FeedLinks;
 use LumoraFiction\Core\Theme\ThemeRenderer;
 use LumoraFiction\Models\NewsPost;
 use LumoraFiction\Services\AuthService;
+use LumoraFiction\Services\CommentPresenter;
 use LumoraFiction\Services\NewsPresenter;
 use LumoraFiction\Services\NewsService;
 use LumoraFiction\Services\NewsSettings;
@@ -45,6 +46,7 @@ final class NewsController
         private readonly AuthService $auth,
         private readonly Configuration $config,
         private readonly ?FeedLinks $feedLinks = null,
+        private readonly ?CommentPresenter $comments = null,
     ) {
     }
 
@@ -89,9 +91,15 @@ final class NewsController
 
         $this->feedLinks?->showing('news', 'news', ['news']);
 
-        return $this->shielded($this->themes->render('news-single', [
-            'post' => $this->presenter->single($post, PublicUrl::newsPost($post->slug)),
-        ], 200, ['title' => $post->title]));
+        $data = ['post' => $this->presenter->single($post, PublicUrl::newsPost($post->slug))];
+        $page = $request->queryValue('comments_page');
+        $comments = $this->comments?->forNews($this->auth->user($request->cookies), $post->id, $page !== null && preg_match('/^[1-9][0-9]{0,5}\z/', $page) === 1 ? (int) $page : 1, PublicUrl::newsPost($post->slug)) ?? [];
+
+        if ($comments !== []) {
+            $data['comments'] = $comments;
+        }
+
+        return $this->shielded($this->themes->render('news-single', $data, 200, ['title' => $post->title]));
     }
 
     /**
