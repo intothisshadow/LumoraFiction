@@ -37,6 +37,8 @@ final class ThemeContext
 
     private bool $navigationScriptPrinted = false;
 
+    private bool $themeSwitchScriptPrinted = false;
+
     /** Counts the drop-down lists printed so far, so each gets its own id for its button to point at. */
     private int $subMenus = 0;
 
@@ -441,6 +443,12 @@ final class ThemeContext
 
         if (is_array($data) && $data !== []) {
             $this->part('theme-switch', ['switch' => $data]);
+
+            // The shared script makes choosing a theme apply it, once per page however many switches a theme draws.
+            if (!$this->themeSwitchScriptPrinted) {
+                $this->themeSwitchScriptPrinted = true;
+                echo '<script src="', Html::e($this->assetUrl('js/theme-switch.js')), '" defer data-lf-theme-switch></script>', "\n";
+            }
         }
     }
 

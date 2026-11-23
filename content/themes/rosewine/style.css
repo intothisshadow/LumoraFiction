@@ -3452,6 +3452,100 @@ select.lf-form__input option,
     }
 }
 
+/* Phone layout and rules: a tighter header and menu, a theme list that applies itself, story cards that use the whole width, and horizontal rules. */
+
+.lf-theme-switch__button[hidden] {
+    display: none;
+}
+
+@media (max-width: 40rem) {
+    .lf-site-header {
+        padding-block: 0.6rem;
+        gap: 0.25rem 1rem;
+    }
+
+    .lf-site-title {
+        font-size: 1.3rem;
+    }
+
+    .lf-site-header__tools {
+        flex: 1 1 100%;
+        gap: 0.1rem 0.9rem;
+    }
+
+    .lf-site-header__tools .lf-nav {
+        flex: 1 1 100%;
+    }
+
+    .lf-site-header__tools .lf-nav__list {
+        gap: 0 1rem;
+    }
+
+    .lf-site-header__tools .lf-nav__link {
+        padding-block: 0.7rem;
+    }
+
+    .lf-site-header__tools .lf-scheme-switch,
+    .lf-site-header__tools .lf-theme-switch {
+        margin: 0;
+    }
+
+    .lf-site-header-wrap .lf-theme-switch {
+        gap: 0.4rem;
+    }
+
+    .lf-site-header-wrap .lf-theme-switch__select {
+        max-width: 10.5rem;
+    }
+
+    /* The cover sits beside the title and author; everything after them runs across the whole card. */
+    .lf-story-card {
+        display: block;
+    }
+
+    .lf-story-card::after {
+        content: "";
+        display: table;
+        clear: both;
+    }
+
+    .lf-story-card__cover {
+        float: left;
+        width: 4.5rem;
+        margin: 0 0.9rem 0.5rem 0;
+    }
+
+    .lf-story-card__terms,
+    .lf-story-card__summary {
+        clear: both;
+    }
+}
+
+/* A rule between sections: a slim wine-coloured line that fades at both ends. A scene break inside a chapter keeps its own short line. */
+hr {
+    height: 2px;
+    margin: 2rem 0;
+    border: 0;
+    border-radius: 1px;
+    background: linear-gradient(90deg, transparent, var(--lf-link) 20%, var(--lf-link) 80%, transparent);
+    opacity: 0.55;
+}
+
+.lf-chapter__text hr {
+    height: 0;
+    background: none;
+    opacity: 1;
+}
+
+@media print {
+    hr {
+        height: 0;
+        background: none;
+        opacity: 1;
+        border-top: 1px solid #000000;
+    }
+}
+
 @media print {
     :root {
         --lf-bg: #ffffff;
