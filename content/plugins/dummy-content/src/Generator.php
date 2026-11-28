@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Makes placeholder users, terms, stories, chapters, bookmarks, comments, news posts and pages for testing.
+ * Makes placeholder users, terms, stories, chapters, bookmarks, comments, news posts, pages, series, collections and kudos for testing.
  *
  * @package LumoraFiction
  * @subpackage Plugins
@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace LumoraFiction\Plugins\DummyContent;
 
+use LumoraFiction\Core\Configuration;
 use LumoraFiction\Core\Database\Database;
 use LumoraFiction\Helpers\Slug;
 use LumoraFiction\Helpers\WordCounter;
@@ -55,9 +56,14 @@ final class Generator
 
     private readonly SiteContentMaker $siteMaker;
 
+    private readonly GroupingMaker $groupingMaker;
+
+    private readonly KudosMaker $kudosMaker;
+
     /**
      * @param PageService|null $pages used to make pages, which it checks against reserved and routed addresses
      * @param CommentService|null $comments read for the site's report threshold and whether replies are allowed
+     * @param Configuration|null $config read to leave out series, collections or kudos the site has switched off
      */
     public function __construct(
         private readonly Database $database,
@@ -67,10 +73,13 @@ final class Generator
         private readonly string $environment,
         ?PageService $pages = null,
         ?CommentService $comments = null,
+        ?Configuration $config = null,
     ) {
         $this->rows = new Rows($database);
         $this->commentMaker = new CommentMaker($database, $this->rows, $tracker, $comments);
         $this->siteMaker = new SiteContentMaker($database, $this->rows, $tracker, $pages);
+        $this->groupingMaker = new GroupingMaker($database, $this->rows, $tracker, $config);
+        $this->kudosMaker = new KudosMaker($database, $this->rows, $config);
     }
 
     /**
@@ -88,7 +97,7 @@ final class Generator
     }
 
     /**
-     * @return array{run: string, users: int, terms: int, stories: int, chapters: int, words: int, bookmarks: int, comments: int, replies: int, reports: int, closures: int, news: int, pages: int, seconds: float}
+     * @return array{run: string, users: int, terms: int, stories: int, chapters: int, words: int, bookmarks: int, comments: int, replies: int, reports: int, closures: int, news: int, pages: int, series: int, collections: int, memberships: int, waiting: int, kudos: int, kudos_off: int, seconds: float}
      */
     public function generate(Options $options, User $actor, string $ipAddress = ''): array
     {
@@ -106,7 +115,7 @@ final class Generator
         $corpus = new Corpus($options->seed === null ? new Randomizer() : new Randomizer(new Mt19937($options->seed)));
         $this->buildPool($corpus, $run);
 
-        $report = ['run' => $run, 'users' => 0, 'terms' => 0, 'stories' => 0, 'chapters' => 0, 'words' => 0, 'bookmarks' => 0, 'comments' => 0, 'replies' => 0, 'reports' => 0, 'closures' => 0, 'news' => 0, 'pages' => 0, 'seconds' => 0.0];
+        $report = ['run' => $run, 'users' => 0, 'terms' => 0, 'stories' => 0, 'chapters' => 0, 'words' => 0, 'bookmarks' => 0, 'comments' => 0, 'replies' => 0, 'reports' => 0, 'closures' => 0, 'news' => 0, 'pages' => 0, 'series' => 0, 'collections' => 0, 'memberships' => 0, 'waiting' => 0, 'kudos' => 0, 'kudos_off' => 0, 'seconds' => 0.0];
 
         $report['users'] = $this->makeUsers($options->users, $run, $corpus);
         $report['terms'] = $this->makeTerms($options, $run, $corpus, $actor);
@@ -131,6 +140,14 @@ final class Generator
         $report['closures'] = $comments['closures'];
         $report['news'] = $this->siteMaker->makeNews($options->news, $run, $corpus, $actor);
         $report['pages'] = $this->siteMaker->makePages($options->pages, $run, $corpus, $actor);
+        $report['series'] = $this->groupingMaker->makeSeries($options->series, $run, $corpus);
+        $collections = $this->groupingMaker->makeCollections($options->collections, $run, $corpus);
+        $report['collections'] = $collections['collections'];
+        $report['memberships'] = $collections['memberships'];
+        $report['waiting'] = $collections['waiting'];
+        $kudos = $this->kudosMaker->make($options->kudos, $run, $corpus);
+        $report['kudos'] = $kudos['kudos'];
+        $report['kudos_off'] = $kudos['off'];
 
         // The term pages show these counts; the inserts above do not keep them.
         $this->taxonomy->refreshAllCounts();
@@ -144,13 +161,16 @@ final class Generator
             'comments' => $report['comments'] + $report['replies'],
             'news' => $report['news'],
             'pages' => $report['pages'],
+            'series' => $report['series'],
+            'collections' => $report['collections'],
+            'kudos' => $report['kudos'],
         ], $ipAddress);
 
         return $report;
     }
 
     /**
-     * @return array{user: int, story: int, term: int, chapter: int, bookmark: int, comment: int, report: int, closure: int, news: int, page: int}
+     * @return array{user: int, story: int, term: int, chapter: int, bookmark: int, comment: int, report: int, closure: int, news: int, page: int, series: int, collection: int, kudos: int}
      */
     public function removeAll(User $actor, string $ipAddress = ''): array
     {

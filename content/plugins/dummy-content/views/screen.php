@@ -20,7 +20,7 @@ use LumoraFiction\Plugins\DummyContent\Options;
 
 /** @var array<string, int|string> $values */
 /** @var array<string, string> $errors */
-/** @var array{user: int, story: int, term: int, news: int, page: int, comment: int} $counts */
+/** @var array{user: int, story: int, term: int, news: int, page: int, series: int, collection: int, comment: int, kudos: int} $counts */
 /** @var string $generateToken */
 /** @var string $removeToken */
 /** @var string $generateAction */
@@ -37,9 +37,12 @@ $hints = [
     'comments' => 'Under published chapters of generated stories, in every state the Comments screen shows (published, waiting for approval, hidden, spam and reported), some by the story\'s own writer, about a quarter of them replies. Comments are made only when this is above 0, and a few stories and chapters get comments switched off.',
     'news' => 'A mix of published posts and drafts, a few pinned, dated over the last several months. Written by a generated user who may publish news, or by you when there are none. Nothing is made when this is 0.',
     'pages' => 'About, FAQ, Terms of Service and similar pages, each made once (up to 16), some in the menu or footer, some still drafts. A page whose address is already in use is skipped. Nothing is made when this is 0.',
+    'kudos' => 'From generated users and guests on published generated stories, some stories getting far more than others. A few stories are set not to take kudos. Nothing is made when this is 0, or while kudos are switched off for the site.',
+    'series' => 'Generated authors group their own generated stories, mostly two to six parts. Fewer are made when there are not enough stories that are not in a series. Nothing is made when this is 0, or while series are switched off.',
+    'collections' => 'Open, closed, private and empty collections made by generated authors, with stories accepted and waiting for approval. Nothing is made when this is 0, while collections are switched off, or when authors may not start one.',
 ];
 ?>
-<p class="lf-lead">Makes placeholder users, fandoms, tags, stories, chapters, bookmarks, comments, news posts and pages so themes, listings, search and feeds can be tried at the size of a real archive. Everything made here is listed, and one button removes all of it.</p>
+<p class="lf-lead">Makes placeholder users, fandoms, tags, stories, chapters, bookmarks, comments, news posts, pages, series, collections and kudos so themes, listings, search and feeds can be tried at the size of a real archive. Everything made here is listed, and one button removes all of it.</p>
 
 <?php if ($errors !== []): ?>
     <div class="lf-notice lf-notice--error" role="alert" id="lf-error-summary" tabindex="-1">
@@ -84,8 +87,8 @@ $hints = [
 
     <fieldset class="lf-card">
         <legend>Remove dummy content</legend>
-        <p>Made so far and still here: <strong><?= number_format($counts['user']) ?></strong> users, <strong><?= number_format($counts['story']) ?></strong> stories, <strong><?= number_format($counts['term']) ?></strong> fandoms, characters, relationships and tags, <strong><?= number_format($counts['comment']) ?></strong> comments, <strong><?= number_format($counts['news']) ?></strong> news posts and <strong><?= number_format($counts['page']) ?></strong> pages.</p>
-        <p class="lf-hint">Removing deletes those, their chapters, their comments with the replies and reports, and every bookmark, reading place and follow that points at them. Nothing you or anyone else wrote is touched. This cannot be undone.</p>
+        <p>Made so far and still here: <strong><?= number_format($counts['user']) ?></strong> users, <strong><?= number_format($counts['story']) ?></strong> stories, <strong><?= number_format($counts['term']) ?></strong> fandoms, characters, relationships and tags, <strong><?= number_format($counts['comment']) ?></strong> comments, <strong><?= number_format($counts['news']) ?></strong> news posts and <strong><?= number_format($counts['page']) ?></strong> pages. Also <strong><?= number_format($counts['series']) ?></strong> series, <strong><?= number_format($counts['collection']) ?></strong> collections and <strong><?= number_format($counts['kudos']) ?></strong> kudos.</p>
+        <p class="lf-hint">Removing deletes those, their chapters, their comments with the replies and reports, and every bookmark, reading place, follow, kudos and series or collection entry that points at them. Nothing you or anyone else wrote is deleted along the way apart from those: your own series and collections stay. This cannot be undone.</p>
 
         <div class="lf-choice">
             <input type="checkbox" id="confirm" name="confirm" value="1">

@@ -32,10 +32,13 @@ final class Options
         'news' => ['News posts', 0, 0, 5000],
         // As many as Corpus::PAGES names, because each name is made at most once.
         'pages' => ['Pages', 0, 0, 16],
+        'kudos' => ['Kudos', 0, 0, 200000],
+        'series' => ['Series', 0, 0, 5000],
+        'collections' => ['Collections', 0, 0, 5000],
     ];
 
     /** Fields added after the first release: left empty (or missing from an older form), they mean "none". */
-    private const OPTIONAL = ['comments', 'news', 'pages'];
+    private const OPTIONAL = ['comments', 'news', 'pages', 'kudos', 'series', 'collections'];
 
     public function __construct(
         public readonly int $users,
@@ -49,6 +52,9 @@ final class Options
         public readonly int $comments = 0,
         public readonly int $news = 0,
         public readonly int $pages = 0,
+        public readonly int $kudos = 0,
+        public readonly int $series = 0,
+        public readonly int $collections = 0,
     ) {
     }
 
@@ -113,6 +119,9 @@ final class Options
                 (int) $values['comments'],
                 (int) $values['news'],
                 (int) $values['pages'],
+                (int) $values['kudos'],
+                (int) $values['series'],
+                (int) $values['collections'],
             ),
             'values' => $values,
             'errors' => [],

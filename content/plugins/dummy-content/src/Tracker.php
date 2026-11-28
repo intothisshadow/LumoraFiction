@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Remembers which users, stories, terms, news posts and pages the Dummy Content plugin made, and removes them (and their comments) again.
+ * Remembers which users, stories, terms, news posts, pages, series and collections the Dummy Content plugin made, and removes them (with their comments and kudos) again.
  *
  * @package LumoraFiction
  * @subpackage Plugins
@@ -35,6 +35,10 @@ final class Tracker
     public const KIND_NEWS = 'news';
 
     public const KIND_PAGE = 'page';
+
+    public const KIND_SERIES = 'series';
+
+    public const KIND_COLLECTION = 'collection';
 
     public function __construct(private readonly Database $database)
     {
@@ -85,11 +89,11 @@ final class Tracker
     }
 
     /**
-     * @return array{user: int, story: int, term: int, news: int, page: int}
+     * @return array{user: int, story: int, term: int, news: int, page: int, series: int, collection: int}
      */
     public function counts(): array
     {
-        $counts = [self::KIND_USER => 0, self::KIND_STORY => 0, self::KIND_TERM => 0, self::KIND_NEWS => 0, self::KIND_PAGE => 0];
+        $counts = [self::KIND_USER => 0, self::KIND_STORY => 0, self::KIND_TERM => 0, self::KIND_NEWS => 0, self::KIND_PAGE => 0, self::KIND_SERIES => 0, self::KIND_COLLECTION => 0];
 
         foreach ($this->database->fetchAll('SELECT kind, COUNT(*) AS total FROM {prefix}dummy_content_items GROUP BY kind') as $row) {
             if (isset($counts[(string) $row['kind']])) {
@@ -113,14 +117,25 @@ final class Tracker
     }
 
     /**
+     * Kudos, like comments, are found through the story or the account that gave them.
+     */
+    public function kudosCount(): int
+    {
+        return (int) $this->database->fetchColumn(
+            "SELECT COUNT(*) FROM {prefix}kudos k WHERE EXISTS (SELECT 1 FROM {prefix}dummy_content_items t WHERE t.kind = 'story' AND t.item_id = k.story_id)
+             OR EXISTS (SELECT 1 FROM {prefix}dummy_content_items t WHERE t.kind = 'user' AND t.item_id = k.user_id)",
+        );
+    }
+
+    /**
      * Deletes everything the plugin made and the rows hanging off it, then forgets the list. Each statement
      * joins the list rather than sending ids, so a run of a hundred thousand stories is a handful of queries.
      *
-     * @return array{user: int, story: int, term: int, chapter: int, bookmark: int, comment: int, report: int, closure: int, news: int, page: int}
+     * @return array{user: int, story: int, term: int, chapter: int, bookmark: int, comment: int, report: int, closure: int, news: int, page: int, series: int, collection: int, kudos: int}
      */
     public function removeAll(): array
     {
-        $removed = ['user' => 0, 'story' => 0, 'term' => 0, 'chapter' => 0, 'bookmark' => 0, 'comment' => 0, 'report' => 0, 'closure' => 0, 'news' => 0, 'page' => 0];
+        $removed = ['user' => 0, 'story' => 0, 'term' => 0, 'chapter' => 0, 'bookmark' => 0, 'comment' => 0, 'report' => 0, 'closure' => 0, 'news' => 0, 'page' => 0, 'series' => 0, 'collection' => 0, 'kudos' => 0];
 
         // Reports first, then the comments they point at; a reply goes with its comment whoever wrote it.
         $removed['report'] = $this->database->execute(
@@ -140,6 +155,16 @@ final class Tracker
         $removed['closure'] = $this->database->execute(
             "DELETE x FROM {prefix}comment_closures x JOIN {prefix}dummy_content_items t ON t.kind = 'story' AND t.item_id = x.story_id",
         );
+        // Real readers may have commented on a placeholder news post.
+        $removed['report'] += $this->database->execute(
+            "DELETE r FROM {prefix}comment_reports r JOIN {prefix}comments c ON c.id = r.comment_id JOIN {prefix}dummy_content_items t ON t.kind = 'news' AND t.item_id = c.news_id",
+        );
+        $removed['comment'] += $this->database->execute(
+            "DELETE c FROM {prefix}comments c JOIN {prefix}dummy_content_items t ON t.kind = 'news' AND t.item_id = c.news_id",
+        );
+        $removed['kudos'] = $this->deleteFor('kudos');
+        $this->removeSeries($removed);
+        $this->removeCollections($removed);
         $removed['news'] = $this->database->execute("DELETE n FROM {prefix}news_posts n JOIN {prefix}dummy_content_items t ON t.kind = 'news' AND t.item_id = n.id");
         $removed['page'] = $this->database->execute("DELETE p FROM {prefix}pages p JOIN {prefix}dummy_content_items t ON t.kind = 'page' AND t.item_id = p.id");
 
@@ -161,6 +186,56 @@ final class Tracker
         $this->database->execute('DELETE FROM {prefix}dummy_content_items');
 
         return $removed;
+    }
+
+    /**
+     * A real person's series only loses the placeholder stories in it, and its parts are numbered again.
+     *
+     * @param array<string, int> $removed
+     */
+    private function removeSeries(array &$removed): void
+    {
+        $generated = "SELECT t.item_id FROM {prefix}dummy_content_items t WHERE t.kind = 'series'
+            UNION SELECT s.id FROM {prefix}series s JOIN {prefix}dummy_content_items u ON u.kind = 'user' AND u.item_id = s.owner_id";
+        $shortened = array_map(
+            static fn (array $row): int => (int) $row['series_id'],
+            $this->database->fetchAll(
+                "SELECT DISTINCT ss.series_id FROM {prefix}series_stories ss JOIN {prefix}dummy_content_items t ON t.kind = 'story' AND t.item_id = ss.story_id
+                 WHERE ss.series_id NOT IN (" . $generated . ')',
+            ),
+        );
+
+        $this->database->execute("DELETE ss FROM {prefix}series_stories ss JOIN {prefix}dummy_content_items t ON t.kind = 'story' AND t.item_id = ss.story_id");
+
+        foreach ($shortened as $series) {
+            $position = 0;
+
+            foreach ($this->database->fetchAll('SELECT story_id FROM {prefix}series_stories WHERE series_id = :id ORDER BY position, story_id', ['id' => $series]) as $row) {
+                $this->database->execute('UPDATE {prefix}series_stories SET position = :position WHERE series_id = :id AND story_id = :story', ['position' => ++$position, 'id' => $series, 'story' => (int) $row['story_id']]);
+            }
+
+            $this->database->execute('UPDATE {prefix}series SET updated_at = :now WHERE id = :id', ['now' => date('Y-m-d H:i:s'), 'id' => $series]);
+        }
+
+        $this->database->execute("DELETE ss FROM {prefix}series_stories ss JOIN {prefix}dummy_content_items t ON t.kind = 'series' AND t.item_id = ss.series_id");
+        $this->database->execute("DELETE ss FROM {prefix}series_stories ss JOIN {prefix}series s ON s.id = ss.series_id JOIN {prefix}dummy_content_items t ON t.kind = 'user' AND t.item_id = s.owner_id");
+        $removed['series'] = $this->database->execute("DELETE s FROM {prefix}series s JOIN {prefix}dummy_content_items t ON t.kind = 'series' AND t.item_id = s.id")
+            + $this->database->execute("DELETE s FROM {prefix}series s JOIN {prefix}dummy_content_items t ON t.kind = 'user' AND t.item_id = s.owner_id");
+    }
+
+    /**
+     * A real person's collection only loses the placeholder stories offered to it.
+     *
+     * @param array<string, int> $removed
+     */
+    private function removeCollections(array &$removed): void
+    {
+        $this->database->execute("DELETE cs FROM {prefix}collection_stories cs JOIN {prefix}dummy_content_items t ON t.kind = 'story' AND t.item_id = cs.story_id");
+        $this->database->execute("DELETE cs FROM {prefix}collection_stories cs JOIN {prefix}dummy_content_items t ON t.kind = 'user' AND t.item_id = cs.added_by");
+        $this->database->execute("DELETE cs FROM {prefix}collection_stories cs JOIN {prefix}dummy_content_items t ON t.kind = 'collection' AND t.item_id = cs.collection_id");
+        $this->database->execute("DELETE cs FROM {prefix}collection_stories cs JOIN {prefix}collections c ON c.id = cs.collection_id JOIN {prefix}dummy_content_items t ON t.kind = 'user' AND t.item_id = c.owner_id");
+        $removed['collection'] = $this->database->execute("DELETE c FROM {prefix}collections c JOIN {prefix}dummy_content_items t ON t.kind = 'collection' AND t.item_id = c.id")
+            + $this->database->execute("DELETE c FROM {prefix}collections c JOIN {prefix}dummy_content_items t ON t.kind = 'user' AND t.item_id = c.owner_id");
     }
 
     /**

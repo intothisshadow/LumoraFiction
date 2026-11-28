@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Dummy Content makes series, collections and kudos. The bundled development plugin has three new counts, all 0 by default: **Series** (generated authors' own stories, mostly two to six parts, some with a draft to check what readers see), **Collections** (open, closed, private and empty ones, with stories accepted and waiting for approval) and **Kudos** (from generated users and guests, with a few stories taking none). A kind switched off in the site's settings is skipped. **Remove dummy content** takes them away with anything pointing at a generated story or account, including comments on generated news posts, and never deletes a real person's series or collection.
+
 - Add a user by hand. **Add new user** on the **Users** screen makes an account with a login name, display name, email address and role, even while registration is closed. The person is emailed a seven-day link to choose their password (or you type one, which is never emailed or shown again), and the account is active with its address confirmed unless you ask them to confirm it. If the email cannot be sent the account stays, and their screen offers to send the link again. Developers: `UserAdminService::createAccount()`, `pendingLink()` and `resendAccountLink()`.
 
 - A collapsible admin menu. A button above the admin menu and another below it fold the menu to a narrow strip, so the content takes the width, and open it again; the browser remembers the choice and applies it before the page is drawn. On a narrow screen the menu is always shown, and without scripts nothing changes.

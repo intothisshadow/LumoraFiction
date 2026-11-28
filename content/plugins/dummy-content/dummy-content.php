@@ -17,7 +17,7 @@
  * Plugin Name: Dummy Content
  * Version: 1.1.0
  * Author: Ariane
- * Description: Makes placeholder users, stories, chapters, comments, news posts and pages for testing, and removes them again. Development sites only.
+ * Description: Makes placeholder users, stories, chapters, comments, news posts, pages, series, collections and kudos for testing, and removes them again. Development sites only.
  * Requires PHP: 8.3
  * Requires at least: 0.1.0
  * Kind: developer tool
@@ -37,6 +37,8 @@ require_once __DIR__ . '/src/Tracker.php';
 require_once __DIR__ . '/src/Rows.php';
 require_once __DIR__ . '/src/CommentMaker.php';
 require_once __DIR__ . '/src/SiteContentMaker.php';
+require_once __DIR__ . '/src/GroupingMaker.php';
+require_once __DIR__ . '/src/KudosMaker.php';
 require_once __DIR__ . '/src/Generator.php';
 require_once __DIR__ . '/src/Screen.php';
 
@@ -93,6 +95,7 @@ add_action('routes_register', static function (\LumoraFiction\Core\Http\Router $
         (string) $kernel->config->get('environment', 'production'),
         $kernel->pages,
         $kernel->comments,
+        $kernel->config,
     );
     $screen = new Screen($kernel->auth, $kernel->admin, new \LumoraFiction\Core\Http\FlashMessages($kernel->sessions), $generator, $tracker);
 

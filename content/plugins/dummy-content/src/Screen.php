@@ -99,7 +99,7 @@ final class Screen extends AdminController
         }
 
         $this->flash->add('success', sprintf(
-            'Made %s users, %s terms, %s stories, %s chapters (%s words), %s bookmarks, %s comments (%s of them replies, %s reports, comments switched off on %s places), %s news posts and %s pages in %s seconds.',
+            'Made %s users, %s terms, %s stories, %s chapters (%s words), %s bookmarks, %s comments (%s of them replies, %s reports, comments switched off on %s places), %s news posts and %s pages, with %s series, %s collections (%s stories in them, %s waiting for approval) and %s kudos (switched off on %s stories), in %s seconds.',
             number_format($report['users']),
             number_format($report['terms']),
             number_format($report['stories']),
@@ -112,6 +112,12 @@ final class Screen extends AdminController
             number_format($report['closures']),
             number_format($report['news']),
             number_format($report['pages']),
+            number_format($report['series']),
+            number_format($report['collections']),
+            number_format($report['memberships']),
+            number_format($report['waiting']),
+            number_format($report['kudos']),
+            number_format($report['kudos_off']),
             (string) $report['seconds'],
         ));
 
@@ -137,7 +143,7 @@ final class Screen extends AdminController
             try {
                 $removed = $this->generator->removeAll($user, $request->ip());
                 $this->flash->add('success', sprintf(
-                    'Removed %s users, %s terms, %s stories, %s chapters, %s bookmarks, %s comments, %s reports, %s comments-off settings, %s news posts and %s pages.',
+                    'Removed %s users, %s terms, %s stories, %s chapters, %s bookmarks, %s comments, %s reports, %s comments-off settings, %s news posts and %s pages, plus %s series, %s collections and %s kudos.',
                     number_format($removed['user']),
                     number_format($removed['term']),
                     number_format($removed['story']),
@@ -148,6 +154,9 @@ final class Screen extends AdminController
                     number_format($removed['closure']),
                     number_format($removed['news']),
                     number_format($removed['page']),
+                    number_format($removed['series']),
+                    number_format($removed['collection']),
+                    number_format($removed['kudos']),
                 ));
             } catch (RuntimeException $exception) {
                 $this->flash->add('error', $exception->getMessage());
@@ -181,7 +190,7 @@ final class Screen extends AdminController
         })(dirname(__DIR__) . '/views/screen.php', [
             'values' => $values,
             'errors' => $errors,
-            'counts' => $this->tracker->counts() + ['comment' => $this->tracker->commentCount()],
+            'counts' => $this->tracker->counts() + ['comment' => $this->tracker->commentCount(), 'kudos' => $this->tracker->kudosCount()],
             'generateToken' => Csrf::token('dummy_content_generate'),
             'removeToken' => Csrf::token('dummy_content_remove'),
             'generateAction' => AdminUrl::to(self::PATH . '/generate'),

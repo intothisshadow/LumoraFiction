@@ -130,6 +130,16 @@ final class Corpus
         };
     }
 
+    public function seriesTitle(): string
+    {
+        return 'The ' . $this->pick(self::ADJECTIVES) . ' ' . $this->pick(self::NOUNS) . ' ' . $this->pick(['Cycle', 'Saga', 'Stories', 'Sequence']);
+    }
+
+    public function collectionTitle(): string
+    {
+        return $this->pick(self::ADJECTIVES) . ' ' . $this->pick(self::NOUNS) . ' ' . $this->pick(['Collection', 'Anthology', 'Exchange', 'Challenge']);
+    }
+
     public function chapterTitle(): string
     {
         return ucfirst($this->pick(self::WORDS)) . ' ' . $this->pick(self::WORDS) . ' ' . $this->pick(self::WORDS);
