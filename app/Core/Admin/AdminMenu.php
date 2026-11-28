@@ -64,6 +64,7 @@ final class AdminMenu
                     ['slug' => 'stories-import', 'label' => 'Import', 'path' => 'import', 'capability' => Capability::WriteStories],
                     ['slug' => 'stories-series', 'label' => 'Series', 'path' => 'series', 'capability' => Capability::WriteStories],
                     ['slug' => 'stories-collections', 'label' => 'Collections', 'path' => 'collections', 'capability' => Capability::WriteStories],
+                    ['slug' => 'stories-pictures', 'label' => 'My pictures', 'path' => 'my-pictures', 'capability' => Capability::WriteStories],
                     ['slug' => 'stories-all', 'label' => 'All stories', 'path' => 'stories/all', 'capability' => Capability::EditAnyStory],
                     ['slug' => 'stories-review', 'label' => 'Awaiting approval', 'path' => 'review', 'capability' => Capability::ModerateStories],
                     ['slug' => 'stories-export', 'label' => 'Export', 'path' => 'export', 'capability' => Capability::WriteStories],

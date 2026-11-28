@@ -88,6 +88,7 @@ final class MediaController extends WriterController
             'uploadUrl' => AdminUrl::to(self::PATH . '/upload'),
             'deleteUrl' => AdminUrl::to(self::PATH . '/delete'),
             'usedUrl' => AdminUrl::to(self::PATH),
+            'authorsUrl' => AdminUrl::to(self::PATH . '/authors'),
             'csrfToken' => Csrf::token(self::TOKEN),
         ], $user, 'Media', self::PATH, $this->flash->pull($request->cookies));
     }

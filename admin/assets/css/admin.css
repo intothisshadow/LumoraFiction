@@ -811,6 +811,60 @@ fieldset.lf-card legend {
     font-size: 0.85rem;
 }
 
+.lf-picture-picker {
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.lf-picture-picker legend {
+    padding: 0;
+    font-weight: bold;
+}
+
+.lf-picture-picker__list,
+.lf-picture-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    margin: 0.5rem 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.lf-picture-picker__item,
+.lf-picture-grid__item {
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    overflow-wrap: anywhere;
+}
+
+.lf-picture-picker__item img,
+.lf-picture-grid__image {
+    display: block;
+    width: 100%;
+    height: 10rem;
+    margin-bottom: 0.35rem;
+    border-radius: 0.25rem;
+    object-fit: contain;
+}
+
+.lf-picture-picker__meta {
+    display: block;
+    font-size: 0.85rem;
+}
+
+.lf-picture-grid__name {
+    margin: 0 0 0.25rem;
+    font-weight: bold;
+}
+
+.lf-picture-grid__item .lf-field input {
+    width: 100%;
+}
+
 .lf-cropper {
     margin-bottom: 1rem;
 }

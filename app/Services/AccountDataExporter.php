@@ -50,6 +50,7 @@ final class AccountDataExporter
             'exported_at' => gmdate('c'),
             'account' => $this->account($subject),
             'stories' => $this->stories($subject->id),
+            'pictures' => $this->pictures($subject->id),
             'bookmarks' => $this->bookmarks($subject->id),
             'reading_progress' => $this->progress($subject->id),
             'followed_stories' => $this->follows($subject->id),
@@ -89,6 +90,19 @@ final class AccountDataExporter
             'author_about_format' => $row['about_format'] ?? null,
             'has_author_picture' => (string) ($row['avatar_file'] ?? '') !== '',
         ];
+    }
+
+    /**
+     * The person's picture library by name and date; like the author picture and story covers, no image data.
+     *
+     * @return list<array{name: string, description: string, added: ?string}>
+     */
+    private function pictures(int $userId): array
+    {
+        return array_map(
+            fn (array $row): array => ['name' => (string) $row['label'], 'description' => (string) $row['default_alt'], 'added' => $this->date($row['created_at'])],
+            $this->database->fetchAll('SELECT label, default_alt, created_at FROM {prefix}author_images WHERE owner_id = :owner ORDER BY id', ['owner' => $userId]),
+        );
     }
 
     /**

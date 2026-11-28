@@ -77,6 +77,8 @@ Lower priorities run first, and callbacks with the same priority run in the orde
 | `story_imported` | `int $storyId`, `int $userId`, `string $sourceId` | After a story has been brought across from another archive by the import screens and everything of it (chapters, classification, dates, series and collections) has been saved. `$sourceId` is the address-based identifier read from the file, such as `archive.example.org/works/123`, or an empty string when the file named none. |
 | `news_published` | `NewsPost $post`, `User $actor` | After a news post has been published for the first time or published again, and saved. It does not fire for a draft that is saved, or for a post that is already published. A callback that fails cannot undo the change. |
 | `news_deleted` | `int $postId` | After a news post has been deleted. Use it to remove what a plugin keeps about the post. |
+| `author_image_added` | `int $imageId`, `int $ownerId` | After a picture has been uploaded into an author's library (not when an existing cover is added to it). |
+| `author_image_deleted` | `int $imageId`, `int $ownerId` | After a library picture has been removed, whether its owner deleted it or no story used it any more. |
 | `page_deleted` | `int $pageId` | After a static page has been deleted. Use it to remove what a plugin keeps about the page. |
 | `account_deleted` | `int $userId` | After an account's personal data has been removed (see "Privacy and account deletion"). The row stays, anonymised, so the number still points at something; remove whatever a plugin keeps about the person. |
 | `story_viewed` | `Story $story`, `?Chapter $chapter`, `?User $viewer`, `Request $request` | When a public story page (`$chapter` is null) or chapter page is about to be shown. It fires only for a story a reader may see, so a draft, a pending story and a private preview never reach it. `$viewer` is the signed-in person, or null when nobody is signed in. Keep the callback quick, and never store the address or browser text from `$request`. A cached page that skips the application skips this action too. |
@@ -261,6 +263,10 @@ A news post is a staff announcement with its own table (`news_posts`), so no sto
 - `AccountDeletionService::delete($actor, $subject)` removes the bookmarks, reading places, follows, notifications and tokens, clears the author text and picture, scrubs the account's addresses from the activity log, and anonymises the row (status `deleted`, a neutral display name, a login name and email address that cannot be used, a password hash nobody knows). The stories are deleted or kept according to `privacy.deleted_stories`. A person may delete their own account; `Capability::ManageUsers` may delete anyone's; the last active administrator is refused, with the rows locked. It fires `account_deleted`. A plugin that keeps its own data about an account listens to that action.
 - `UserStatus::Deleted` accounts never sign in, are not found by email, and refuse every change from the Users screen.
 - Audit actions: `settings.privacy.update`, `privacy.export` (by account number) and `account.delete`.
+
+## Authors' picture libraries
+
+`AuthorMediaService` holds each author's pictures (table `author_images`). The files are ordinary cover files: a story that uses a library picture has the file name in `cover_file` as before and its number in `cover_image_id` (`Story::$coverImageId`, null for a cover that is in no library). Set a story's cover only through `StoryService::applyCover()`, whose `$choice` argument takes a library picture id; it checks `usableBy()`, so a person can attach only their own picture unless they manage the site. Never delete a cover file yourself: `releaseIfUnused()` and `delete()` keep a file while any story shows it. `add()` applies the allowance (`media.allowance_mb`) and the upload throttle.
 
 ## Classification
 

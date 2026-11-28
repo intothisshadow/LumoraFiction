@@ -34,6 +34,7 @@ use LumoraFiction\Models\NewsImage;
 /** @var string $uploadUrl */
 /** @var string $deleteUrl */
 /** @var string $usedUrl */
+/** @var string $authorsUrl */
 /** @var string $csrfToken */
 /** @var string $assetVersion */
 
@@ -61,7 +62,7 @@ $query = static function (int $number) use ($kept): string {
     return $parts === [] ? '' : '?' . http_build_query($parts);
 };
 ?>
-<p class="lf-hint"><?= (int) $totals['count'] ?> <?= $totals['count'] === 1 ? 'picture takes' : 'pictures take' ?> <?= Html::e($size($totals['bytes'])) ?> on this site. This screen lists the pictures uploaded for news posts; story covers, author pictures and theme pictures have their own screens.</p>
+<p class="lf-hint"><?= (int) $totals['count'] ?> <?= $totals['count'] === 1 ? 'picture takes' : 'pictures take' ?> <?= Html::e($size($totals['bytes'])) ?> on this site. This screen lists the pictures uploaded for news posts. <a href="<?= Html::e($authorsUrl) ?>">Authors&rsquo; own pictures</a> have a list of their own; author profile pictures and theme pictures have their own screens.</p>
 
 <?php if ($available): ?>
     <form method="post" action="<?= Html::e($uploadUrl) ?>" enctype="multipart/form-data" class="lf-form" novalidate>

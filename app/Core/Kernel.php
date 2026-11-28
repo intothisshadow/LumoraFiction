@@ -130,6 +130,7 @@ use LumoraFiction\Core\Import\OtwDownloadParser;
 use LumoraFiction\Core\Import\UploadReader;
 use LumoraFiction\Core\Content\MarkdownParser;
 use LumoraFiction\Controllers\Admin\AuthController;
+use LumoraFiction\Controllers\Admin\AuthorMediaController;
 use LumoraFiction\Controllers\Admin\AuthorProfileController;
 use LumoraFiction\Controllers\Admin\DashboardController;
 use LumoraFiction\Controllers\Admin\SystemInformationController;
@@ -214,6 +215,8 @@ use LumoraFiction\Services\SearchQueryParser;
 use LumoraFiction\Services\EditorSettings;
 use LumoraFiction\Services\AuditLogService;
 use LumoraFiction\Services\AuthorProfileService;
+use LumoraFiction\Services\AuthorMediaService;
+use LumoraFiction\Services\AuthorMediaSettings;
 use LumoraFiction\Services\AuthService;
 use LumoraFiction\Services\ChapterService;
 use LumoraFiction\Services\ClassificationLabelSettings;
@@ -343,6 +346,8 @@ final class Kernel
 
     public ?AccountDataExporter $accountExporter = null;
 
+    public ?AuthorMediaService $authorMedia = null;
+
     public ?AccountDeletionService $accountDeletion = null;
 
     /** The shared story, chapter, classification and inbox services, built once at boot for the screens and for plugins. */
@@ -407,7 +412,7 @@ final class Kernel
 
         $router = new Router();
 
-        $config->registerDefaults(AuthService::DEFAULTS + ArchiveSettings::DEFAULTS + EditorSettings::DEFAULTS + TaxonomyService::DEFAULTS + ThemeSettings::DEFAULTS + PluginManager::DEFAULTS + SpamSettings::DEFAULTS + SecurityEventLog::DEFAULTS + SecuritySettings::DEFAULTS + SiteAlerts::DEFAULTS + RetentionSettings::DEFAULTS + NewsSettings::DEFAULTS + FrontPageSettings::DEFAULTS + DownloadSettings::DEFAULTS + FeedSettings::DEFAULTS + MaintenanceMode::DEFAULTS + UpdateChecker::DEFAULTS + PrivacySettings::DEFAULTS + InstallPingService::DEFAULTS + CacheSettings::DEFAULTS + CommentSettings::DEFAULTS + ThemeChoice::DEFAULTS + SearchSettings::DEFAULTS + FooterText::DEFAULTS + WholeStorySettings::DEFAULTS + TimeZoneSettings::DEFAULTS);
+        $config->registerDefaults(AuthService::DEFAULTS + ArchiveSettings::DEFAULTS + EditorSettings::DEFAULTS + TaxonomyService::DEFAULTS + ThemeSettings::DEFAULTS + PluginManager::DEFAULTS + SpamSettings::DEFAULTS + SecurityEventLog::DEFAULTS + SecuritySettings::DEFAULTS + SiteAlerts::DEFAULTS + RetentionSettings::DEFAULTS + NewsSettings::DEFAULTS + FrontPageSettings::DEFAULTS + DownloadSettings::DEFAULTS + FeedSettings::DEFAULTS + MaintenanceMode::DEFAULTS + UpdateChecker::DEFAULTS + PrivacySettings::DEFAULTS + InstallPingService::DEFAULTS + CacheSettings::DEFAULTS + CommentSettings::DEFAULTS + ThemeChoice::DEFAULTS + SearchSettings::DEFAULTS + FooterText::DEFAULTS + WholeStorySettings::DEFAULTS + TimeZoneSettings::DEFAULTS + AuthorMediaSettings::DEFAULTS);
 
         // The storage zone is the zone PHP runs in, recorded once so it can never drift, and set explicitly so every stored
         // date keeps being read and written in the zone it always was. Only what a person is shown is converted.
@@ -558,6 +563,7 @@ final class Kernel
         $hooks->addAction('account_deleted', static function (int $userId) use ($kernel): void {
             $kernel->comments?->forgetUser($userId);
         });
+        $kernel->authorMedia = new AuthorMediaService($database, $covers, $audit, $config, $hooks);
         $kernel->accountExporter = new AccountDataExporter($database, $kernel->comments);
         $kernel->accountDeletion = new AccountDeletionService(
             $database,
@@ -569,6 +575,7 @@ final class Kernel
             $audit,
             $avatars,
             $hooks,
+            $kernel->authorMedia,
         );
         // The privacy policy reaches every theme through one filter, so a theme never learns how the page is chosen.
         $hooks->addFilter('lf_privacy_policy', static fn (mixed $link): mixed => $kernel->privacy?->link() ?? $link);
@@ -850,7 +857,7 @@ final class Kernel
             new TermSuggestController($kernel->auth, $taxonomy),
             new AuthorProfileController($kernel->auth, $view, $flash, $authorProfiles, $editor, $kernel->downloadAccess, $kernel->config),
             new TaxonomyController($kernel->auth, $view, $flash, $taxonomy, new ClassificationLabelSettings($kernel->config, $kernel->database, $kernel->audit)),
-            new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess), $kernel->kudos),
+            new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess), $kernel->kudos, $kernel->authorMedia),
             new ChapterController($kernel->auth, $view, $flash, $stories, $chapters, $editor, $renderer, $kernel->users, $kernel->themes, $presenter, $kernel->comments),
             new ReviewController($kernel->auth, $view, $flash, $stories, $chapters, $kernel->users),
             new UsersController($kernel->auth, $view, $flash, new UserAdminService($kernel->database, $kernel->users, $stories, $kernel->audit, $kernel->config, $kernel->hooks, $kernel->auth), $kernel->users, $stories, $kernel->config, $authorProfiles),
@@ -912,6 +919,7 @@ final class Kernel
                 $kernel->audit,
                 $version,
                 new TimeZoneSettings($kernel->config, $kernel->database, $kernel->audit),
+                new AuthorMediaSettings($kernel->config, $kernel->database, $kernel->audit),
             )),
             new SeriesController($kernel->auth, $view, $flash, $kernel->series ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config, $chapters),
             new CollectionController($kernel->auth, $view, $flash, $kernel->collections ?? throw new \LogicException('Built at boot.'), $stories, $kernel->config),
@@ -943,6 +951,7 @@ final class Kernel
                 static fn (): bool => $kernel->hooks->hasAction('story_viewed'),
             ),
             new MediaController($kernel->auth, $view, $flash, $kernel->newsImages ?? throw new \LogicException('Built at boot.'), $news),
+            new AuthorMediaController($kernel->auth, $view, $flash, $kernel->authorMedia ?? throw new \LogicException('Built at boot.'), new AuthorMediaSettings($kernel->config, $kernel->database, $kernel->audit)),
         );
     }
 

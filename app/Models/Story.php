@@ -42,6 +42,7 @@ final readonly class Story
         public string $coverAlt = '',
         public ?DateTimeImmutable $trashedAt = null,
         public string $endNotes = '',
+        public ?int $coverImageId = null,
     ) {
     }
 

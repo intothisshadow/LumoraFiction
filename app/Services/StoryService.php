@@ -188,83 +188,123 @@ final class StoryService
      * the form carries no picture, no removal and an unchanged description. The old files are removed only
      * after the new ones are safely recorded.
      *
+     * A new picture the story's own writer uploads goes into their library, so it can be chosen again; one uploaded
+     * to someone else's story stays that story's cover only.
+     *
      * @throws StoryPermissionException
      * @param array{x: float, y: float, w: float, h: float}|null $crop the part of a new picture to keep, as fractions
-     * @throws StoryValidationException keyed "cover" or "cover_alt"
+     * @param int $choice the library picture to use instead of an upload, or 0 for none
+     * @throws StoryValidationException keyed "cover", "cover_choice" or "cover_alt"
      */
-    public function applyCover(User $actor, int $storyId, ?UploadedFile $upload, string $alt, bool $remove = false, string $ipAddress = '', ?array $crop = null): Story
+    public function applyCover(User $actor, int $storyId, ?UploadedFile $upload, string $alt, bool $remove = false, string $ipAddress = '', ?array $crop = null, int $choice = 0): Story
     {
         $story = $this->manageable($actor, $storyId);
         $uploading = $upload !== null && $upload->wasSent();
+        // The form sends the current picture back as chosen, which is not a change.
+        $choosing = !$uploading && $choice > 0 && $choice !== $story->coverImageId;
 
-        if ($remove && !$uploading) {
-            return $story->hasCover() ? $this->storeCover($actor, $story, '', '', 'remove', $ipAddress) : $story;
+        if ($remove && !$uploading && !$choosing) {
+            return $story->hasCover() ? $this->storeCover($actor, $story, '', null, '', 'remove', $ipAddress) : $story;
         }
 
-        if (!$uploading && !$story->hasCover()) {
+        if (!$uploading && !$choosing && !$story->hasCover()) {
             return $story;
         }
 
         $errors = [];
         $alt = $this->singleLine($alt, 'cover_alt', 'Describe the cover for readers who cannot see it.', self::COVER_ALT_MAX, $errors, true);
         $file = '';
+        $imageId = null;
+        $library = $this->library();
 
         if ($uploading) {
-            if ($this->covers === null) {
+            if ($this->covers === null || $library === null) {
                 $errors['cover'] = 'Covers are not available on this site.';
             } elseif ($upload->problem() !== '') {
                 $errors['cover'] = $upload->problem();
-            } else {
+            } elseif ($errors === []) {
+                // Stored only once everything else is right, so a refused form leaves nothing in the library.
                 try {
-                    $file = $this->covers->save($upload->path, $crop);
-                } catch (CoverImageException $exception) {
+                    if ($actor->id === $story->ownerId) {
+                        $image = $library->add($actor, $upload, $crop, $story->title, $ipAddress);
+                        [$file, $imageId] = [$image->fileName, $image->id];
+                    } else {
+                        $file = $this->covers->save($upload->path, $crop);
+                    }
+                } catch (CoverImageException | AuthorMediaException $exception) {
                     $errors['cover'] = $exception->getMessage();
                 }
+            }
+        } elseif ($choosing) {
+            $image = $library?->usableBy($actor, $choice);
+
+            if ($image === null || !$library->files()->exists($image->fileName)) {
+                $errors['cover_choice'] = 'That picture is not available.';
+            } else {
+                [$file, $imageId] = [$image->fileName, $image->id];
             }
         }
 
         if ($errors !== []) {
-            if ($file !== '') {
-                $this->covers?->delete($file);
+            if ($uploading && $file !== '') {
+                $this->discardCover($file, $imageId);
             }
 
             throw new StoryValidationException($errors);
         }
 
-        if ($file === '' && $alt === $story->coverAlt) {
-            return $story;
+        if ($file === '') {
+            return $alt === $story->coverAlt ? $story : $this->storeCover($actor, $story, $story->coverFile, $story->coverImageId, $alt, 'describe', $ipAddress);
         }
 
-        return $this->storeCover($actor, $story, $file === '' ? $story->coverFile : $file, $alt, $file === '' ? 'describe' : ($story->hasCover() ? 'replace' : 'set'), $ipAddress);
+        return $this->storeCover($actor, $story, $file, $imageId, $alt, $story->hasCover() ? 'replace' : 'set', $ipAddress);
     }
 
     /**
-     * Records the new cover, then removes the picture it replaced. A failure while recording removes the new
-     * picture instead, so no file is left that no story points at.
+     * Records the new cover, then lets go of the picture it replaced. A failure while recording lets go of the new
+     * picture instead, so no file is left that nothing points at.
      */
-    private function storeCover(User $actor, Story $story, string $file, string $alt, string $action, string $ipAddress): Story
+    private function storeCover(User $actor, Story $story, string $file, ?int $imageId, string $alt, string $action, string $ipAddress): Story
     {
         try {
-            $this->database->transaction(function () use ($actor, $story, $file, $alt, $action, $ipAddress): void {
+            $this->database->transaction(function () use ($actor, $story, $file, $imageId, $alt, $action, $ipAddress): void {
                 $this->database->execute(
-                    'UPDATE {prefix}stories SET cover_file = :file, cover_alt = :alt, updated_at = :updated WHERE id = :id',
-                    ['file' => $file, 'alt' => $alt, 'updated' => date('Y-m-d H:i:s'), 'id' => $story->id],
+                    'UPDATE {prefix}stories SET cover_file = :file, cover_alt = :alt, cover_image_id = :image, updated_at = :updated WHERE id = :id',
+                    ['file' => $file, 'alt' => $alt, 'image' => $imageId, 'updated' => date('Y-m-d H:i:s'), 'id' => $story->id],
                 );
                 $this->audit->record($actor->id, 'story.cover', 'story', (string) $story->id, ['action' => $action], $ipAddress);
             });
         } catch (\Throwable $exception) {
-            if ($file !== '' && $file !== $story->coverFile) {
-                $this->covers?->delete($file);
+            // A library picture that was only chosen is still wanted; a fresh upload is not.
+            if ($file !== '' && $file !== $story->coverFile && ($imageId === null || $this->library()?->useCount($imageId) === 0)) {
+                $this->discardCover($file, $imageId);
             }
 
             throw $exception;
         }
 
         if ($story->hasCover() && $story->coverFile !== $file) {
-            $this->covers?->delete($story->coverFile);
+            $this->discardCover($story->coverFile, $story->coverImageId);
         }
 
         return $this->mustFind($story->id);
+    }
+
+    /** A library picture goes only when no story shows it; any other cover belongs to its one story and goes now. */
+    private function discardCover(string $file, ?int $imageId): void
+    {
+        if ($imageId !== null) {
+            $this->library()?->releaseIfUnused($imageId);
+
+            return;
+        }
+
+        $this->covers?->delete($file);
+    }
+
+    private function library(): ?AuthorMediaService
+    {
+        return $this->covers === null ? null : new AuthorMediaService($this->database, $this->covers, $this->audit, $this->config, $this->hooks);
     }
 
     /**
@@ -825,7 +865,7 @@ final class StoryService
 
         // After the rows are gone, so a rolled-back deletion never loses the picture of a story that still exists.
         if ($story->hasCover()) {
-            $this->covers?->delete($story->coverFile);
+            $this->discardCover($story->coverFile, $story->coverImageId);
         }
 
         $this->hooks?->doAction('story_deleted', $story->id);
@@ -1312,6 +1352,7 @@ final class StoryService
             coverAlt: is_string($row['cover_alt'] ?? null) ? $row['cover_alt'] : '',
             trashedAt: is_string($row['trashed_at'] ?? null) && $row['trashed_at'] !== '' ? new DateTimeImmutable($row['trashed_at']) : null,
             endNotes: (string) ($row['end_notes'] ?? ''),
+            coverImageId: isset($row['cover_image_id']) ? (int) $row['cover_image_id'] : null,
         );
     }
 }

@@ -43,6 +43,7 @@ final class AccountDeletionService
         private readonly AuditLogService $audit,
         private readonly ?AvatarImageStore $avatars = null,
         private readonly ?HookManager $hooks = null,
+        private readonly ?AuthorMediaService $media = null,
     ) {
     }
 
@@ -130,6 +131,9 @@ final class AccountDeletionService
         if ($avatar !== '') {
             $this->avatars?->delete($avatar);
         }
+
+        // After the stories are settled, so a picture a kept story shows is seen to be in use.
+        $this->media?->forgetOwner($subject->id);
 
         $this->hooks?->doAction('account_deleted', $subject->id);
     }

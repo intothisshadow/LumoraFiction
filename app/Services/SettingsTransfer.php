@@ -68,6 +68,7 @@ final class SettingsTransfer
         private readonly AuditLogService $audit,
         private readonly string $appVersion,
         private readonly ?TimeZoneSettings $timeZones = null,
+        private readonly ?AuthorMediaSettings $media = null,
     ) {
     }
 
@@ -504,6 +505,15 @@ final class SettingsTransfer
                     $this->search->save(['discourage' => (bool) $values['discourage']], $actor, $ip);
                 },
             ],
+            ...($this->media === null ? [] : ['media' => [
+                'label' => 'Pictures',
+                'fields' => ['allowance_mb' => 'int'],
+                'current' => fn (): array => $this->media->current(),
+                'validate' => fn (array $in): array => $this->media->validate((string) $in['allowance_mb']),
+                'save' => function (array $values, User $actor, string $ip): void {
+                    $this->media->save($values, $actor, $ip);
+                },
+            ]]),
             'reading' => [
                 'label' => 'Reading',
                 'fields' => ['whole_story' => 'bool', 'whole_story_words' => 'int', 'kudos' => 'bool'],

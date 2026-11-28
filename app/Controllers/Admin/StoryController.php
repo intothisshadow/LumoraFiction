@@ -37,6 +37,7 @@ use LumoraFiction\Models\Term;
 use LumoraFiction\Models\TermType;
 use LumoraFiction\Models\User;
 use LumoraFiction\Models\WorkStatus;
+use LumoraFiction\Services\AuthorMediaService;
 use LumoraFiction\Services\AuthService;
 use LumoraFiction\Services\ChapterService;
 use LumoraFiction\Services\CommentService;
@@ -92,6 +93,7 @@ final class StoryController extends WriterController
         private readonly ?SeriesService $series = null,
         private readonly ?StoryBulkService $bulkService = null,
         private readonly ?KudosService $kudos = null,
+        private readonly ?AuthorMediaService $media = null,
     ) {
         parent::__construct($auth, $view, $flash);
     }
@@ -158,7 +160,7 @@ final class StoryController extends WriterController
         }
 
         try {
-            $this->stories->applyCover($user, $story->id, $request->upload('cover'), $values['cover_alt'], $request->checked('cover_remove'), $request->ip(), $this->postedCrop($request));
+            $this->stories->applyCover($user, $story->id, $request->upload('cover'), $values['cover_alt'], $request->checked('cover_remove'), $request->ip(), $this->postedCrop($request), $this->postedChoice($request));
         } catch (StoryValidationException $exception) {
             $this->flash->add('warning', 'The story was saved, but its cover was not. Please fix the problems below.');
 
@@ -226,7 +228,7 @@ final class StoryController extends WriterController
 
             $this->stories->update($user, $story->id, $values, $request->ip());
             $this->stories->classify($user, $story->id, $selection, $request->ip());
-            $this->stories->applyCover($user, $story->id, $request->upload('cover'), $values['cover_alt'], $request->checked('cover_remove'), $request->ip(), $this->postedCrop($request));
+            $this->stories->applyCover($user, $story->id, $request->upload('cover'), $values['cover_alt'], $request->checked('cover_remove'), $request->ip(), $this->postedCrop($request), $this->postedChoice($request));
 
             // A form that does not carry the field (an older page left open) leaves the choice as it was.
             $choice = DownloadChoice::tryFrom((string) $request->input('download_choice'));
@@ -976,6 +978,7 @@ final class StoryController extends WriterController
             'authorProfileUrl' => $story !== null && $story->ownerId === $user->id ? AdminUrl::to('profile') : '',
             'cover' => $story === null ? StoryPresenter::NO_COVER : $this->presenter->cover($story),
             'coverAvailable' => CoverImageStore::isAvailable(),
+            ...$this->picturePanel($user, $request),
             'coverLimit' => (string) round(CoverImageStore::limitBytes() / 1048576, 1),
             'limits' => [
                 'title' => StoryService::TITLE_MAX,
@@ -1202,6 +1205,29 @@ final class StoryController extends WriterController
     private function postedCrop(Request $request): ?array
     {
         return CoverImageStore::parseCrop($request->input('crop_x'), $request->input('crop_y'), $request->input('crop_w'), $request->input('crop_h'));
+    }
+
+    /** The library picture ticked in the form, or 0; the service decides whether this person may use it. */
+    private function postedChoice(Request $request): int
+    {
+        $choice = (string) $request->input('cover_choice');
+
+        return preg_match('/^[1-9][0-9]{0,9}\z/', $choice) === 1 ? (int) $choice : 0;
+    }
+
+    /**
+     * @return array{picker: array<string, mixed>|null, pictureThumbs: array<int, string>, picturesUrl: string}
+     */
+    private function picturePanel(User $user, Request $request): array
+    {
+        $picker = $this->media?->pickerFor($user, (int) ($request->queryValue('pictures') ?? 1));
+        $thumbs = [];
+
+        foreach ($picker['images'] ?? [] as $entry) {
+            $thumbs[$entry['image']->id] = $this->media?->files()->url($entry['image']->fileName, true) ?? '';
+        }
+
+        return ['picker' => $picker, 'pictureThumbs' => $thumbs, 'picturesUrl' => AdminUrl::to('my-pictures')];
     }
 
     /**

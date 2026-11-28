@@ -74,6 +74,7 @@ final class AdminRoutes
         ExportController $export,
         CacheSettingsController $cacheSettings,
         MediaController $media,
+        AuthorMediaController $authorMedia,
     ): void {
         $router->get('/admin', $dashboard->index(...), 'admin.dashboard');
         $router->get('/admin/login', $auth->showLogin(...), 'admin.login');
@@ -173,6 +174,16 @@ final class AdminRoutes
         $router->post('/admin/news/new', $news->create(...));
         $router->post('/admin/news/images/{id}/delete', $news->deleteImage(...));
         $router->get('/admin/media', $media->index(...), 'admin.media');
+        // Before the news picture routes, whose {id} must not be asked about "authors".
+        $router->get('/admin/media/authors', $authorMedia->staff(...), 'admin.media.authors');
+        $router->post('/admin/media/authors/delete', $authorMedia->staffDelete(...));
+        $router->post('/admin/media/authors/allowance', $authorMedia->allowance(...));
+        $router->get('/admin/my-pictures', $authorMedia->index(...), 'admin.my-pictures');
+        $router->post('/admin/my-pictures/upload', $authorMedia->upload(...));
+        $router->post('/admin/my-pictures/delete', $authorMedia->delete(...));
+        $router->post('/admin/my-pictures/import', $authorMedia->import(...));
+        $router->post('/admin/my-pictures/{id}', $authorMedia->rename(...));
+        $router->get('/admin/my-pictures/{id}/delete', $authorMedia->showDelete(...));
         $router->post('/admin/media/upload', $media->upload(...));
         $router->post('/admin/media/delete', $media->delete(...));
         $router->get('/admin/media/{id}', $media->used(...));

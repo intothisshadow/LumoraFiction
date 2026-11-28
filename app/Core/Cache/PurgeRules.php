@@ -35,7 +35,7 @@ final class PurgeRules
     public const NEWS = 'news';
 
     /** Changes that never alter what a visitor sees. */
-    private const IGNORED = ['backup', 'alert', 'privacy', 'update.started', 'update.cancel_requested', 'plugin.load_failed', 'account.password', 'account.email'];
+    private const IGNORED = ['backup', 'alert', 'privacy', 'update.started', 'update.cancel_requested', 'plugin.load_failed', 'account.password', 'account.email', 'media.', 'settings.media.'];
 
     public function __construct(private readonly Database $database)
     {
