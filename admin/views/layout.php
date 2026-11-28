@@ -75,7 +75,8 @@ use LumoraFiction\Models\User;
 
     <div class="lf-admin__body">
         <nav class="lf-admin__nav" aria-label="Admin menu">
-            <ul class="lf-menu">
+            <?php $sidebarEdge = 'top'; require __DIR__ . '/sidebar-toggle.php'; ?>
+            <ul class="lf-menu" id="lf-admin-menu">
                 <?php foreach ($menu as $item): ?>
                     <li class="lf-menu__item<?= $item['open'] ? ' is-open' : '' ?>">
                         <a href="<?= Html::e($item['url']) ?>"<?= $item['current'] ? ' aria-current="page"' : '' ?>><?= Html::e($item['label']) ?><?php if ($item['count'] !== null): ?><span class="lf-menu__count"> (<?= (int) $item['count'] ?>)</span><?php endif; ?></a>
@@ -93,6 +94,7 @@ use LumoraFiction\Models\User;
                     </li>
                 <?php endforeach; ?>
             </ul>
+            <?php $sidebarEdge = 'bottom'; require __DIR__ . '/sidebar-toggle.php'; ?>
         </nav>
 
         <main id="lf-main" class="lf-admin__main" tabindex="-1">

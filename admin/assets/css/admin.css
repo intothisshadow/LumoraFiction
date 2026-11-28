@@ -269,6 +269,74 @@ select:focus-visible,
     color: var(--accent-text);
 }
 
+/* The menu's collapse buttons: one above the menu, one pushed to the foot of the sidebar. */
+.lf-admin__nav {
+    display: flex;
+    flex-direction: column;
+}
+
+.lf-sidebar-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: max(2.75rem, 44px);
+    height: max(2.75rem, 44px);
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.lf-sidebar-toggle[hidden] {
+    display: none;
+}
+
+.lf-sidebar-toggle:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.lf-sidebar-toggle--top {
+    margin-bottom: 0.75rem;
+}
+
+.lf-sidebar-toggle--bottom {
+    margin-top: auto;
+}
+
+/* Collapsing is for wide screens only: a choice saved on a desktop never hides the menu on a phone. */
+@media screen and (min-width: 48.0625rem) {
+    .lf-admin__nav > .lf-menu {
+        margin-bottom: 0.75rem;
+    }
+
+    :root[data-sidebar="collapsed"] .lf-admin__nav {
+        flex-basis: calc(max(2.75rem, 44px) + 1rem + 1px);
+        padding-right: 0.5rem;
+        padding-left: 0.5rem;
+    }
+
+    :root[data-sidebar="collapsed"] .lf-menu {
+        display: none;
+    }
+
+    :root[data-sidebar="collapsed"] .lf-sidebar-toggle {
+        align-self: center;
+    }
+
+    :root[data-sidebar="collapsed"] .lf-sidebar-toggle__icon {
+        transform: scaleX(-1);
+    }
+
+    :root[data-sidebar="collapsed"] .lf-admin__main {
+        max-width: none;
+    }
+}
+
 /* Cards, text, messages */
 
 .lf-card {
@@ -1833,6 +1901,10 @@ pre.lf-release-notes {
         padding: 0.5rem 1rem;
         border-right: 0;
         border-bottom: 1px solid var(--border);
+    }
+
+    .lf-sidebar-toggle {
+        display: none;
     }
 
     .lf-menu {

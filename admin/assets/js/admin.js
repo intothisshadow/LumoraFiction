@@ -63,6 +63,44 @@
         });
     });
 
+    /* The two menu buttons share one state, kept on <html> so the stylesheet can apply it before this script runs. */
+    var sidebarToggles = document.querySelectorAll('[data-lf-sidebar-toggle]');
+
+    function sidebarCollapsed() {
+        return document.documentElement.getAttribute('data-sidebar') === 'collapsed';
+    }
+
+    function showSidebarState() {
+        var collapsed = sidebarCollapsed();
+
+        Array.prototype.forEach.call(sidebarToggles, function (button) {
+            button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            button.setAttribute('title', collapsed ? 'Expand menu' : 'Collapse menu');
+        });
+    }
+
+    Array.prototype.forEach.call(sidebarToggles, function (button) {
+        button.hidden = false;
+
+        button.addEventListener('click', function () {
+            var next = sidebarCollapsed() ? 'expanded' : 'collapsed';
+
+            document.documentElement.setAttribute('data-sidebar', next);
+
+            try {
+                window.localStorage.setItem('lf-admin-sidebar', next);
+            } catch (error) {
+                // The choice still applies to this page even if it cannot be remembered.
+            }
+
+            showSidebarState();
+            // The page changes height under the button, so keep the one just used in view.
+            button.scrollIntoView({block: 'nearest'});
+        });
+    });
+
+    showSidebarState();
+
     var toggle = document.querySelector('[data-lf-theme-toggle]');
 
     if (!toggle) {

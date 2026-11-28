@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- A collapsible admin menu. A button above the admin menu and another below it fold the menu to a narrow strip, so the content takes the width, and open it again; the browser remembers the choice and applies it before the page is drawn. On a narrow screen the menu is always shown, and without scripts nothing changes.
+
 - A picture library for authors. **Stories > My pictures** keeps each writer's cover pictures: upload there or on a story, then **Choose from my pictures** to use one on another story without uploading it again (stored once, with its own description on every story). Name pictures, set a default description, sort and delete them, see which stories use each, and bring older covers in with **Add my existing covers** (no file is copied). A library is private to its owner. Administrators see all of them under **Media > Authors' own pictures** and set the space each author has (50 MB by default, 0 for no limit); uploads are also limited to 20 in ten minutes. Deleting an account removes the pictures no story shows, and the data export lists them by name. Developers: `AuthorMediaService`, `Story::$coverImageId`, the `author_image_added` and `author_image_deleted` actions. New migration 0049.
 
 - Posting a comment works again with the default spam settings. The comment and reply forms did not carry the hidden fields the spam check looks for, so unless the shortest wait under **Settings > Spam protection** was set to 0, every comment and reply was answered with "Something went wrong with the form". The forms now carry them.
