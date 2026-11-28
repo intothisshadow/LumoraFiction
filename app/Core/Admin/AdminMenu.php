@@ -202,7 +202,7 @@ final class AdminMenu
      *
      * @param int|null $alertCount the same number the header link shows, so the two can never disagree
      * @param array<string, int> $counts numbers to print beside other entries, by entry slug, such as the comments waiting for a decision
-     * @return list<array{label: string, url: string, current: bool, open: bool, count: int|null, children: list<array{label: string, url: string, current: bool}>}>
+     * @return list<array{slug: string, label: string, url: string, current: bool, open: bool, count: int|null, children: list<array{label: string, url: string, current: bool}>}>
      */
     public function forUser(User $user, string $currentPath, ?int $alertCount = null, array $counts = []): array
     {
@@ -242,6 +242,7 @@ final class AdminMenu
             $childIsCurrent = in_array(true, array_column($children, 'current'), true);
 
             $visible[] = [
+                'slug' => $item['slug'],
                 'label' => $item['label'],
                 'url' => AdminUrl::to($item['path']),
                 // Only one link per page is marked current: a parent with children leaves that to the child.

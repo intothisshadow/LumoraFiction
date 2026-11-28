@@ -1,15 +1,7 @@
-// Applies the saved light or dark choice, and a collapsed admin menu, before the page is painted, so
-// neither flashes on load. Without a saved colour choice the stylesheet follows the system setting.
+// Applies the saved light or dark choice before the page is painted, so it does not flash on load.
+// Without a saved choice the stylesheet follows the system setting.
 (function () {
     'use strict';
-
-    try {
-        if (window.localStorage.getItem('lf-admin-sidebar') === 'collapsed') {
-            document.documentElement.setAttribute('data-sidebar', 'collapsed');
-        }
-    } catch (error) {
-        // Storage can be blocked; the menu stays open.
-    }
 
     try {
         var saved = window.localStorage.getItem('lf-admin-theme');

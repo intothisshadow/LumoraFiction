@@ -22,7 +22,7 @@ use LumoraFiction\Models\User;
 /** @var string $title */
 /** @var string $content trusted markup produced by another view, not user input */
 /** @var User $user */
-/** @var list<array{label: string, url: string, current: bool, open: bool, count: int|null, children: list<array{label: string, url: string, current: bool, count: int|null, heading?: bool}>}> $menu */
+/** @var list<array{slug: string, label: string, url: string, current: bool, open: bool, count: int|null, children: list<array{label: string, url: string, current: bool, count: int|null, heading?: bool}>}> $menu */
 /** @var list<array{type: string, message: string}> $flash */
 /** @var string $siteName */
 /** @var string $version */
@@ -75,13 +75,17 @@ use LumoraFiction\Models\User;
 
     <div class="lf-admin__body">
         <nav class="lf-admin__nav" aria-label="Admin menu">
-            <?php $sidebarEdge = 'top'; require __DIR__ . '/sidebar-toggle.php'; ?>
+            <?php $menuEdge = 'top'; require __DIR__ . '/menu-all-toggle.php'; ?>
             <ul class="lf-menu" id="lf-admin-menu">
                 <?php foreach ($menu as $item): ?>
-                    <li class="lf-menu__item<?= $item['open'] ? ' is-open' : '' ?>">
+                    <li class="lf-menu__item<?= $item['children'] !== [] ? ' lf-menu__item--parent' : '' ?><?= $item['open'] ? ' is-open' : '' ?>">
                         <a href="<?= Html::e($item['url']) ?>"<?= $item['current'] ? ' aria-current="page"' : '' ?>><?= Html::e($item['label']) ?><?php if ($item['count'] !== null): ?><span class="lf-menu__count"> (<?= (int) $item['count'] ?>)</span><?php endif; ?></a>
                         <?php if ($item['children'] !== []): ?>
-                            <ul class="lf-menu__children">
+                            <button type="button" class="lf-menu__toggle" data-lf-menu-toggle="<?= Html::e($item['slug']) ?>" aria-controls="lf-menu-sub-<?= Html::e($item['slug']) ?>" aria-expanded="true" hidden>
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+                                <span class="lf-visually-hidden"><?= Html::e($item['label']) ?> sub pages</span>
+                            </button>
+                            <ul class="lf-menu__children" id="lf-menu-sub-<?= Html::e($item['slug']) ?>">
                                 <?php foreach ($item['children'] as $child): ?>
                                     <?php if ($child['heading'] ?? false): ?>
                                         <li class="lf-menu__heading"><?= Html::e($child['label']) ?></li>
@@ -94,8 +98,9 @@ use LumoraFiction\Models\User;
                     </li>
                 <?php endforeach; ?>
             </ul>
-            <?php $sidebarEdge = 'bottom'; require __DIR__ . '/sidebar-toggle.php'; ?>
+            <?php $menuEdge = 'bottom'; require __DIR__ . '/menu-all-toggle.php'; ?>
         </nav>
+        <script src="<?= Html::e(AdminUrl::asset('js/admin-menu.js', $assetVersion)) ?>"></script>
 
         <main id="lf-main" class="lf-admin__main" tabindex="-1">
             <h1><?= Html::e($title) ?></h1>

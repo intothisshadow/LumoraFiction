@@ -269,72 +269,95 @@ select:focus-visible,
     color: var(--accent-text);
 }
 
-/* The menu's collapse buttons: one above the menu, one pushed to the foot of the sidebar. */
+/* Menu sections: a parent's button sits beside its link, its sub pages on their own line below. */
+.lf-menu__item--parent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.lf-menu__item--parent > a {
+    flex: 1 1 auto;
+}
+
+.lf-menu__item--parent > .lf-menu__children {
+    flex: 1 0 calc(100% - 1.25rem);
+}
+
+.lf-menu__item.is-collapsed > .lf-menu__children {
+    display: none;
+}
+
+.lf-menu__toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: max(2.75rem, 44px);
+    height: max(2.75rem, 44px);
+    padding: 0;
+    border: 0;
+    border-radius: 0.3rem;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.lf-menu__toggle[hidden] {
+    display: none;
+}
+
+.lf-menu__toggle:hover {
+    background: var(--surface);
+    color: var(--accent);
+}
+
+.lf-menu__toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+/* The buttons for every section: one directly above the menu and one directly below it. */
 .lf-admin__nav {
     display: flex;
     flex-direction: column;
 }
 
-.lf-sidebar-toggle {
+.lf-menu-all {
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    align-self: flex-end;
-    width: max(2.75rem, 44px);
-    height: max(2.75rem, 44px);
-    padding: 0;
+    gap: 0.4rem;
+    min-height: max(2.75rem, 44px);
+    padding: 0.25rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: 0.35rem;
     background: var(--surface);
     color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
     cursor: pointer;
 }
 
-.lf-sidebar-toggle[hidden] {
+.lf-menu-all[hidden] {
     display: none;
 }
 
-.lf-sidebar-toggle:hover {
+.lf-menu-all:hover {
     border-color: var(--accent);
     color: var(--accent);
 }
 
-.lf-sidebar-toggle--top {
+.lf-menu-all.is-collapse .lf-menu-all__icon {
+    transform: rotate(180deg);
+}
+
+.lf-menu-all--top {
     margin-bottom: 0.75rem;
 }
 
-.lf-sidebar-toggle--bottom {
-    margin-top: auto;
-}
-
-/* Collapsing is for wide screens only: a choice saved on a desktop never hides the menu on a phone. */
-@media screen and (min-width: 48.0625rem) {
-    .lf-admin__nav > .lf-menu {
-        margin-bottom: 0.75rem;
-    }
-
-    :root[data-sidebar="collapsed"] .lf-admin__nav {
-        flex-basis: calc(max(2.75rem, 44px) + 1rem + 1px);
-        padding-right: 0.5rem;
-        padding-left: 0.5rem;
-    }
-
-    :root[data-sidebar="collapsed"] .lf-menu {
-        display: none;
-    }
-
-    :root[data-sidebar="collapsed"] .lf-sidebar-toggle {
-        align-self: center;
-    }
-
-    :root[data-sidebar="collapsed"] .lf-sidebar-toggle__icon {
-        transform: scaleX(-1);
-    }
-
-    :root[data-sidebar="collapsed"] .lf-admin__main {
-        max-width: none;
-    }
+.lf-menu-all--bottom {
+    margin-top: 0.75rem;
 }
 
 /* Cards, text, messages */
@@ -1903,7 +1926,7 @@ pre.lf-release-notes {
         border-bottom: 1px solid var(--border);
     }
 
-    .lf-sidebar-toggle {
+    .lf-menu-all {
         display: none;
     }
 
