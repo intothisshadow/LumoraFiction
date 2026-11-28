@@ -84,6 +84,8 @@ final class UserService
      * Saves a new account. Callers are expected to have run validateNewAccount() first; this
      * re-checks the format rules so a bad value can never reach the database.
      *
+     * @param bool $passwordChosen false when nobody knows the password yet, leaving no date of a change
+     *
      * @throws InvalidArgumentException when a value fails the format rules
      * @throws DuplicateAccountException when the login name or email address is already registered
      */
@@ -94,6 +96,7 @@ final class UserService
         string $password,
         UserRole $role = UserRole::Reader,
         UserStatus $status = UserStatus::Pending,
+        bool $passwordChosen = true,
     ): User {
         $displayName = AccountRules::normalizeDisplayName($displayName);
         $email = AccountRules::normalizeEmail($email);
@@ -112,7 +115,7 @@ final class UserService
 
         // The public address is the account's id followed by its display name, so two people with one name never
         // need a counter. The id is only known after the insert, hence the throwaway first value.
-        $save = function () use ($loginName, $displayName, $email, $password, $role, $status, $now): int {
+        $save = function () use ($loginName, $displayName, $email, $password, $role, $status, $passwordChosen, $now): int {
             try {
                 $id = (int) $this->database->insertGetId(
                     'INSERT INTO {prefix}users (login_name, display_name, slug, email, password_hash, password_changed_at, role, status, created_at, updated_at)
@@ -123,7 +126,7 @@ final class UserService
                         'slug' => 'new-' . bin2hex(random_bytes(8)),
                         'email' => $email,
                         'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-                        'changed' => $now,
+                        'changed' => $passwordChosen ? $now : null,
                         'role' => $role->value,
                         'status' => $status->value,
                         'created' => $now,

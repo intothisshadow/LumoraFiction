@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The Users screen: find an account, change its role, suspend or reinstate it, and set an author's publishing rights.
+ * The Users screen: make an account, find one, change its role, suspend or reinstate it, and set an author's publishing rights.
  *
  * @package LumoraFiction
  * @subpackage Controllers
@@ -26,6 +26,7 @@ use LumoraFiction\Core\Http\PublicUrl;
 use LumoraFiction\Core\Http\Request;
 use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Security\Csrf;
+use LumoraFiction\Core\Security\PasswordPolicy;
 use LumoraFiction\Models\Capability;
 use LumoraFiction\Models\PublicationState;
 use LumoraFiction\Models\PublishingOverride;
@@ -62,6 +63,7 @@ final class UsersController extends WriterController
         private readonly StoryService $stories,
         private readonly Configuration $config,
         private readonly AuthorProfileService $profiles,
+        private readonly PasswordPolicy $passwords,
     ) {
         parent::__construct($auth, $view, $flash);
     }
@@ -99,6 +101,7 @@ final class UsersController extends WriterController
             'page' => $page,
             'pages' => $pages,
             'listUrl' => AdminUrl::to(self::PATH),
+            'newUrl' => AdminUrl::to(self::PATH . '/new'),
             'personUrl' => AdminUrl::to(self::PATH),
             'selfId' => $user->id,
             'bulkUrl' => AdminUrl::to(self::PATH . '/bulk'),
@@ -204,6 +207,137 @@ final class UsersController extends WriterController
             'formUrl' => AdminUrl::to(self::PATH . '/bulk'),
             'backUrl' => BulkBar::listUrl(AdminUrl::to(self::PATH), $kept),
         ], $user, 'Change several accounts', self::PATH, $this->flash->pull($request->cookies), $status);
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function showCreate(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageUsers, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        return $this->createPage($request, $user, ['role' => UserRole::Reader->value, 'password_choice' => 'link', 'confirmation' => 'confirmed'], [], 200);
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function create(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageUsers, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        // The password is read apart from these so it can never be printed back into the form.
+        $values = [
+            'login_name' => trim($request->input('login_name') ?? ''),
+            'display_name' => trim($request->input('display_name') ?? ''),
+            'email' => trim($request->input('email') ?? ''),
+            'role' => $request->input('role') ?? '',
+            'password_choice' => $request->input('password_choice') === 'type' ? 'type' : 'link',
+            'confirmation' => $request->input('confirmation') === 'email' ? 'email' : 'confirmed',
+        ];
+
+        if (!$this->validToken($request, self::TOKEN)) {
+            return $this->createPage($request, $user, $values, ['form' => self::STALE_FORM], 400);
+        }
+
+        $role = UserRole::tryFrom($values['role']);
+
+        if ($role === null) {
+            return $this->createPage($request, $user, $values, ['role' => 'Choose one of the roles listed.'], 422);
+        }
+
+        $byLink = $values['password_choice'] === 'link';
+
+        try {
+            $made = $this->admin->createAccount(
+                $user,
+                $values['login_name'],
+                $values['display_name'],
+                $values['email'],
+                $role,
+                $byLink ? null : ($request->input('password') ?? ''),
+                $values['confirmation'] === 'confirmed',
+                $request->ip(),
+            );
+        } catch (UserAdminException $exception) {
+            return $this->createPage($request, $user, $values, ['form' => $exception->getMessage()], 422);
+        }
+
+        if ($made->user === null) {
+            return $this->createPage($request, $user, $values, $made->errors, 422);
+        }
+
+        $message = 'The account for ' . $made->user->displayName . ' was made.';
+
+        if ($made->emailSent === false) {
+            return $this->back($made->user, 'warning', $message . ' The email could not be sent, so use the button under Waiting for a link to send it again.');
+        }
+
+        if ($made->emailSent === true) {
+            $message .= $byLink ? ' A link to choose a password was emailed to them.' : ' An email asking them to confirm their address was sent.';
+        }
+
+        return $this->back($made->user, 'success', $message);
+    }
+
+    /**
+     * Sends the password or confirmation link an account is waiting for.
+     *
+     * @param array<string, string> $params
+     */
+    public function sendLink(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageUsers, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        $person = $this->person($params);
+
+        if ($person === null) {
+            return $this->missing('That account does not exist.', self::PATH);
+        }
+
+        if (!$this->validToken($request, self::TOKEN)) {
+            return $this->back($person, 'error', self::STALE_FORM);
+        }
+
+        try {
+            $link = $this->admin->resendAccountLink($user, $person->id, $request->ip());
+        } catch (UserAdminException $exception) {
+            return $this->back($person, 'error', $exception->getMessage());
+        }
+
+        return $this->back($person, 'success', $link === 'password'
+            ? 'A link to choose a password was emailed to ' . $person->displayName . '.'
+            : 'The confirmation email was sent to ' . $person->displayName . ' again.');
+    }
+
+    /**
+     * @param array<string, string> $values never the password
+     * @param array<string, string> $errors
+     */
+    private function createPage(Request $request, User $user, array $values, array $errors, int $status): Response
+    {
+        return $this->view->render('user-new', [
+            'values' => $values + ['login_name' => '', 'display_name' => '', 'email' => ''],
+            'roles' => UserRole::cases(),
+            'passwordMinimum' => $this->passwords->minLength(),
+            'errors' => $errors,
+            'errorSummary' => $this->errorSummary($errors),
+            'csrfToken' => Csrf::token(self::TOKEN),
+            'action' => AdminUrl::to(self::PATH . '/new'),
+            'listUrl' => AdminUrl::to(self::PATH),
+        ], $user, 'Add new user', self::PATH, $this->flash->pull($request->cookies), $status);
     }
 
     /**
@@ -447,6 +581,8 @@ final class UsersController extends WriterController
             'publishingUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/publishing'),
             'suspendUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/suspend'),
             'reinstateUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/reinstate'),
+            'pendingLink' => $person->id === $user->id ? null : $this->admin->pendingLink($person),
+            'linkUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/send-link'),
             'profile' => $this->profiles->publicView($person->id),
             'clearAboutUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/author-clear'),
             'removePictureUrl' => AdminUrl::to(self::PATH . '/' . $person->id . '/author-picture-remove'),

@@ -38,6 +38,7 @@ use LumoraFiction\Models\UserStatus;
 /** @var string $bulkUrl */
 /** @var string $csrfToken */
 /** @var string $assetVersion */
+/** @var string $newUrl */
 
 $bulkForm = 'lf-bulk-form';
 
@@ -60,6 +61,8 @@ $statusClass = static fn (UserStatus $status): string => match ($status) {
     UserStatus::Deleted => '',
 };
 ?>
+<p><a href="<?= Html::e($newUrl) ?>" class="lf-button">Add new user</a></p>
+
 <form method="get" action="<?= Html::e($listUrl) ?>" class="lf-form lf-filter" role="search">
     <div class="lf-field">
         <label for="q">Search names, login names and email addresses</label>

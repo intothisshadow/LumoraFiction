@@ -56,6 +56,9 @@ final class AuthService
 
     private const RESET_LIFETIME_SECONDS = 3600;
 
+    /** A first password link waits for someone who did not ask for it, so it lasts far longer than a reset. */
+    private const SETUP_LIFETIME_SECONDS = 604800;
+
     private const RESEND_COOLDOWN_SECONDS = 60;
 
     private const LOCKOUT_NOTICE_COOLDOWN_SECONDS = 3600;
@@ -323,6 +326,60 @@ final class AuthService
     }
 
     /**
+     * Whether emailed links can be built at all, which needs the site's address.
+     */
+    public function canEmailLinks(): bool
+    {
+        return $this->siteUrl !== '';
+    }
+
+    /**
+     * Emails the owner of an account made for them a link to choose their first password. It is an ordinary
+     * reset link with a longer life, so using it also confirms the address and activates a pending account.
+     *
+     * @return bool|null true when sent, false when it could not be sent, null when one went out a moment ago
+     */
+    public function sendPasswordSetup(User $user): ?bool
+    {
+        $this->requireSiteUrl();
+
+        $token = $this->tokens->issue($user->id, self::PURPOSE_PASSWORD_RESET, self::SETUP_LIFETIME_SECONDS, self::RESEND_COOLDOWN_SECONDS);
+
+        if ($token === null) {
+            return null;
+        }
+
+        $sent = $this->send(
+            $user,
+            'Choose your password for ' . $this->siteName,
+            "Hello {$user->displayName},\n\nAn account has been made for you on {$this->siteName}. "
+            . "To choose your password, open this link within seven days:\n\n"
+            . $this->link('/account/reset/' . rawurlencode($token))
+            . "\n\nAfter that you can sign in with this email address. If the link has run out, ask for a new one here:\n\n"
+            . $this->link('/account/forgot') . "\n",
+        );
+
+        // A link nobody received must not hold up the next attempt.
+        if (!$sent) {
+            $this->tokens->invalidateForUser($user->id, self::PURPOSE_PASSWORD_RESET);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Emails a pending account the usual link that confirms its address.
+     *
+     * @return bool|null true when sent, false when it could not be sent, null when one went out a moment ago
+     */
+    public function sendEmailConfirmation(User $user): ?bool
+    {
+        $this->requireSiteUrl();
+
+        return $this->sendVerification($user, self::RESEND_COOLDOWN_SECONDS);
+    }
+
+    /**
      * Checks a reset link without using it up, so a mail scanner that opens the link does not spoil it.
      */
     public function passwordResetLinkIsValid(string $token): bool
@@ -468,15 +525,15 @@ final class AuthService
         return $role !== null && in_array($role, $allowed, true) ? $role : UserRole::Reader;
     }
 
-    private function sendVerification(User $user, int $cooldownSeconds): void
+    private function sendVerification(User $user, int $cooldownSeconds): ?bool
     {
         $token = $this->tokens->issue($user->id, self::PURPOSE_VERIFY_EMAIL, self::VERIFY_LIFETIME_SECONDS, $cooldownSeconds);
 
         if ($token === null) {
-            return;
+            return null;
         }
 
-        $this->send(
+        $sent = $this->send(
             $user,
             'Confirm your email address for ' . $this->siteName,
             "Hello {$user->displayName},\n\nThank you for joining {$this->siteName}. "
@@ -484,6 +541,12 @@ final class AuthService
             . $this->link('/account/verify/' . rawurlencode($token))
             . "\n\nIf you did not create this account, you can ignore this email.\n",
         );
+
+        if (!$sent) {
+            $this->tokens->invalidateForUser($user->id, self::PURPOSE_VERIFY_EMAIL);
+        }
+
+        return $sent;
     }
 
     /**
@@ -526,13 +589,17 @@ final class AuthService
         );
     }
 
-    private function send(User $user, string $subject, string $body): void
+    private function send(User $user, string $subject, string $body): bool
     {
-        if (!$this->mailer->send($user->email, $subject, $body)) {
+        $sent = $this->mailer->send($user->email, $subject, $body);
+
+        if (!$sent) {
             // Never log the address or the link: both are personal, and the link is a credential.
             error_log('[AuthService] An email could not be handed to the mail transport.');
             $this->alerts?->raise('mail.failed', AlertSeverity::Warning, 'The site could not hand an email to the mail system, so sign-up confirmations and password resets may not arrive. Ask your host whether outgoing mail is set up.', '', 'maintenance/system-information');
         }
+
+        return $sent;
     }
 
     private function link(string $path): string

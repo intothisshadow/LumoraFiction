@@ -282,7 +282,11 @@ final class AdminRoutes
         $router->post('/admin/review/{id}/reject', $review->reject(...));
         $router->get('/admin/users', $users->index(...), 'admin.users');
         $router->post('/admin/users/bulk', $users->bulk(...));
+        // Before the {id} routes, which would otherwise take "new" for an account.
+        $router->get('/admin/users/new', $users->showCreate(...), 'admin.users.new');
+        $router->post('/admin/users/new', $users->create(...));
         $router->get('/admin/users/{id}', $users->show(...), 'admin.users.show');
+        $router->post('/admin/users/{id}/send-link', $users->sendLink(...));
         $router->post('/admin/users/{id}/role', $users->changeRole(...));
         $router->post('/admin/users/{id}/publishing', $users->setPublishing(...));
         $router->post('/admin/users/{id}/author-clear', $users->clearAuthorInformation(...));

@@ -40,6 +40,8 @@ use LumoraFiction\Models\UserStatus;
 /** @var array{about_html: string, avatar_url: string} $profile */
 /** @var string $clearAboutUrl */
 /** @var string $removePictureUrl */
+/** @var 'password'|'confirmation'|null $pendingLink */
+/** @var string $linkUrl */
 
 $roleHints = [
     UserRole::Administrator->value => 'Manages the whole site, including accounts and settings.',
@@ -106,6 +108,22 @@ $statusClass = match ($person->status) {
             </div>
         <?php endif; ?>
     </div>
+<?php endif; ?>
+
+<?php if ($pendingLink !== null): ?>
+    <form method="post" action="<?= Html::e($linkUrl) ?>" class="lf-form">
+        <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">
+        <div class="lf-card">
+            <h2>Waiting for a link</h2>
+            <?php if ($pendingLink === 'password'): ?>
+                <p>They have not chosen a password yet. The link in the email lasts seven days; sending a new one replaces it.</p>
+                <p><button type="submit" class="lf-button lf-button--secondary">Email a link to choose a password</button></p>
+            <?php else: ?>
+                <p>They have not confirmed their email address yet. The link in the email lasts two days; sending a new one replaces it.</p>
+                <p><button type="submit" class="lf-button lf-button--secondary">Send the confirmation email again</button></p>
+            <?php endif; ?>
+        </div>
+    </form>
 <?php endif; ?>
 
 <?php if ($isSelf): ?>

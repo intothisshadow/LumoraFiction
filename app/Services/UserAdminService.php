@@ -78,6 +78,129 @@ final class UserAdminService
     }
 
     /**
+     * Makes an account by hand. Registration being closed, its throttle and its spam checks do not apply; the
+     * rules for the account itself do. Unlike the public form, staff are told when an email address is taken.
+     *
+     * Without a password the account gets a random one nobody sees and its owner is emailed a link to choose
+     * their own, which also confirms the address. A typed password is never emailed, logged or returned.
+     *
+     * @param string|null $password null to have the person choose it
+     * @param bool $confirmed true to make the account active with its address counted as confirmed
+     * @throws UserAdminException when the person may not manage users, or an email is due and cannot be made
+     */
+    public function createAccount(
+        User $actor,
+        string $loginName,
+        string $displayName,
+        string $email,
+        UserRole $role,
+        #[\SensitiveParameter] ?string $password,
+        bool $confirmed = true,
+        string $ipAddress = '',
+    ): AccountCreation {
+        if (!$actor->can(Capability::ManageUsers)) {
+            throw new UserAdminException('You may not do that.');
+        }
+
+        $byLink = $password === null;
+        // 72 characters: the longest the hash reads, and past any minimum the site can ask for.
+        $secret = $password ?? bin2hex(random_bytes(36));
+        $errors = $this->users->validateNewAccount($loginName, $displayName, $email, $secret);
+
+        if (!isset($errors['email']) && $this->users->findByEmail($email) !== null) {
+            $errors['email'] = 'That email address already has an account.';
+        }
+
+        if ($errors !== []) {
+            return AccountCreation::refused($errors);
+        }
+
+        $mailDue = $byLink || !$confirmed;
+
+        // Checked before anything is saved, so no account is left waiting for a link that cannot be made.
+        if ($mailDue && ($this->auth === null || !$this->auth->canEmailLinks())) {
+            throw new UserAdminException('The site cannot send links because its address is not set. Type a password and mark the address as confirmed instead.');
+        }
+
+        try {
+            $user = $this->database->transaction(function () use ($actor, $loginName, $displayName, $email, $role, $secret, $byLink, $confirmed, $ipAddress): User {
+                $user = $this->users->create($loginName, $displayName, $email, $secret, $role, UserStatus::Pending, !$byLink);
+
+                if ($confirmed) {
+                    $this->users->markEmailVerified($user->id);
+                }
+
+                $this->audit->record($actor->id, 'user.create', 'user', (string) $user->id, ['role' => $role->value, 'password' => $byLink ? 'link' : 'typed', 'confirmed' => $confirmed], $ipAddress);
+
+                return $this->mustFind($user->id);
+            });
+        } catch (DuplicateAccountException $exception) {
+            return AccountCreation::refused($exception->field === 'login name'
+                ? ['login_name' => 'That login name is already taken.']
+                : ['email' => 'That email address already has an account.']);
+        }
+
+        $sent = match (true) {
+            !$mailDue => null,
+            $byLink => $this->auth?->sendPasswordSetup($user) === true,
+            default => $this->auth?->sendEmailConfirmation($user) === true,
+        };
+
+        return AccountCreation::made($user, $sent);
+    }
+
+    /**
+     * Which link an account is still waiting for: 'password' when it never chose one, 'confirmation' when its
+     * address was never confirmed, or null.
+     */
+    public function pendingLink(User $target): ?string
+    {
+        if ($target->status === UserStatus::Suspended || $target->status === UserStatus::Deleted) {
+            return null;
+        }
+
+        if ($target->passwordChangedAt === null) {
+            return 'password';
+        }
+
+        return $target->status === UserStatus::Pending && $target->emailVerifiedAt === null ? 'confirmation' : null;
+    }
+
+    /**
+     * Sends the link an account is waiting for again.
+     *
+     * @return string which link went out, as pendingLink() names it
+     * @throws UserAdminException
+     */
+    public function resendAccountLink(User $actor, int $userId, string $ipAddress = ''): string
+    {
+        $target = $this->target($actor, $userId);
+        $link = $this->pendingLink($target);
+
+        if ($this->auth === null || !$this->auth->canEmailLinks()) {
+            throw new UserAdminException('The site cannot send links because its address is not set.');
+        }
+
+        if ($link === null) {
+            throw new UserAdminException('This account is not waiting for a link.');
+        }
+
+        $sent = $link === 'password' ? $this->auth->sendPasswordSetup($target) : $this->auth->sendEmailConfirmation($target);
+
+        if ($sent === null) {
+            throw new UserAdminException('A link was sent a moment ago. Wait a minute before sending another.');
+        }
+
+        if (!$sent) {
+            throw new UserAdminException('The email could not be sent. Check that the server can send mail, then try again.');
+        }
+
+        $this->audit->record($actor->id, 'user.link_sent', 'user', (string) $target->id, ['link' => $link], $ipAddress);
+
+        return $link;
+    }
+
+    /**
      * @throws UserAdminException
      */
     public function changeRole(User $actor, int $userId, UserRole $role, string $reason = '', string $ipAddress = ''): User

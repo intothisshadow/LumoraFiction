@@ -860,7 +860,7 @@ final class Kernel
             new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess), $kernel->kudos, $kernel->authorMedia),
             new ChapterController($kernel->auth, $view, $flash, $stories, $chapters, $editor, $renderer, $kernel->users, $kernel->themes, $presenter, $kernel->comments),
             new ReviewController($kernel->auth, $view, $flash, $stories, $chapters, $kernel->users),
-            new UsersController($kernel->auth, $view, $flash, new UserAdminService($kernel->database, $kernel->users, $stories, $kernel->audit, $kernel->config, $kernel->hooks, $kernel->auth), $kernel->users, $stories, $kernel->config, $authorProfiles),
+            new UsersController($kernel->auth, $view, $flash, new UserAdminService($kernel->database, $kernel->users, $stories, $kernel->audit, $kernel->config, $kernel->hooks, $kernel->auth), $kernel->users, $stories, $kernel->config, $authorProfiles, new PasswordPolicy($kernel->config)),
             new AppearanceController($kernel->auth, $view, $flash, $kernel->themes, $themeSettings, $themeOptions, new ThemeManager(
                 new ThemeInstaller($root . '/content/themes', new ThemeArchive($version), $themeCatalog),
                 $themeCatalog,

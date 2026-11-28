@@ -128,6 +128,8 @@ final class ActivityDescriber
         'term.review' => 'approved a classification term',
         'update.cancel_requested' => 'asked to cancel the update',
         'user.bulk' => 'changed several accounts at once',
+        'user.create' => 'made an account',
+        'user.link_sent' => 'sent someone a link for their account',
         'user.password_reset_sent' => 'sent someone a password reset link',
         'user.publishing_override' => 'changed whether someone\'s stories need approval',
         'user.reinstate' => 'reinstated an account',
