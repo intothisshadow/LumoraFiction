@@ -22,6 +22,7 @@ use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Core\Theme\SafeHtml;
 use LumoraFiction\Helpers\Html;
 use LumoraFiction\Models\Comment;
+use LumoraFiction\Models\NewsPost;
 use LumoraFiction\Models\User;
 
 /**
@@ -79,7 +80,7 @@ final class CommentPresenter
         return [
             'anchor' => 'comments',
             'count' => $published,
-            'count_label' => $published === 1 ? '1 comment' : number_format($published) . ' comments',
+            'count_label' => $this->countLabel($published),
             'closed' => $closed,
             'closed_text' => 'Comments are turned off here.',
             'items' => $items,
@@ -87,6 +88,24 @@ final class CommentPresenter
             'signin' => $viewer === null && !$closed ? ['text' => 'Sign in to leave a comment.', 'url' => PublicUrl::account('sign-in'), 'label' => 'Sign in'] : null,
             'pagination' => ['page' => $page, 'pages' => $pages, 'url' => $pageUrl . (str_contains($pageUrl, '?') ? '&' : '?') . 'comments_page={page}#comments'],
         ];
+    }
+
+    /**
+     * The count text for each post of a list that takes comments and has some, read in one query for the whole list.
+     *
+     * @param list<NewsPost> $posts published posts
+     * @return array<int, string> post id => "3 comments"; a post with nothing to show is left out
+     */
+    public function newsCounts(array $posts): array
+    {
+        if (!$this->comments->settings()->newsOpen()) {
+            return [];
+        }
+
+        $open = array_filter($posts, static fn (NewsPost $post): bool => $post->allowComments);
+        $counts = $this->comments->countsForNews(array_values(array_map(static fn (NewsPost $post): int => $post->id, $open)));
+
+        return array_map($this->countLabel(...), array_filter($counts));
     }
 
     /**
@@ -122,7 +141,7 @@ final class CommentPresenter
         return [
             'anchor' => 'comments',
             'count' => $published,
-            'count_label' => $published === 1 ? '1 comment' : number_format($published) . ' comments',
+            'count_label' => $this->countLabel($published),
             'closed' => false,
             'closed_text' => 'Comments are turned off here.',
             'items' => $items,
@@ -269,6 +288,11 @@ final class CommentPresenter
         }
 
         return new SafeHtml($html);
+    }
+
+    private function countLabel(int $count): string
+    {
+        return $count === 1 ? '1 comment' : number_format($count) . ' comments';
     }
 
     /**

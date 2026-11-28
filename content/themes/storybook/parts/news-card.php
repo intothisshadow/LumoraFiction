@@ -28,7 +28,7 @@ $by = array_filter([
         <p class="lf-news-image lf-news-image--card"><img class="lf-news-image__img" src="<?= lf_e($image['thumb']) ?>" width="<?= lf_e($image['thumb_width'] ?? 0) ?>" height="<?= lf_e($image['thumb_height'] ?? 0) ?>" alt="<?= lf_e($image['alt'] ?? '') ?>" loading="lazy"></p>
     <?php endif; ?>
     <h3 class="lf-news-card__title"><a href="<?= lf_e($post['url'] ?? '') ?>"><?= lf_e($post['title'] ?? '') ?></a></h3>
-    <p class="lf-news-card__meta"><time datetime="<?= lf_e($post['datetime'] ?? '') ?>"><?= lf_e($post['date'] ?? '') ?></time><?php if ($by !== []): ?> &middot; <?= lf_e(implode(' · ', $by)) ?><?php endif; ?></p>
+    <p class="lf-news-card__meta"><time datetime="<?= lf_e($post['datetime'] ?? '') ?>"><?= lf_e($post['date'] ?? '') ?></time><?php if ($by !== []): ?> &middot; <?= lf_e(implode(' · ', $by)) ?><?php endif; ?><?php if (($post['comments'] ?? '') !== ''): ?> &middot; <a class="lf-news-card__comments" href="<?= lf_e(($post['url'] ?? '') . '#comments') ?>"><?= lf_e($post['comments']) ?></a><?php endif; ?></p>
     <?php if (($post['excerpt'] ?? '') !== ''): ?>
         <p class="lf-news-card__excerpt"><?= lf_e($post['excerpt']) ?></p>
     <?php endif; ?>

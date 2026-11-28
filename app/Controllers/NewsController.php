@@ -73,7 +73,7 @@ final class NewsController
 
         return $this->shielded($this->themes->render('news-archive', [
             'title' => 'News',
-            'posts' => $this->presenter->cards($posts, static fn (NewsPost $post): string => PublicUrl::newsPost($post->slug)),
+            'posts' => $this->presenter->cards($posts, static fn (NewsPost $post): string => PublicUrl::newsPost($post->slug), $this->comments?->newsCounts($posts) ?? []),
             'pagination' => ['page' => $page, 'pages' => $pages, 'url' => PublicUrl::news() . '?page={page}'],
         ], 200, ['title' => 'News']));
     }

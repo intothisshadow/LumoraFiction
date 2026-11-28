@@ -42,9 +42,10 @@ final class NewsPresenter
      * A card for a list. The excerpt is plain text, so a theme prints it with lf_e() like any other value.
      *
      * @param array<string, int|string>|array{} $image the picture's data from imageData(), or an empty array
-     * @return array{title: string, url: string, date: string, datetime: string, author: string, excerpt: string, pinned: string, image: array<string, int|string>|array{}}
+     * @param string $comments ready-to-print text such as "3 comments", or empty to leave it out
+     * @return array{title: string, url: string, date: string, datetime: string, author: string, excerpt: string, pinned: string, image: array<string, int|string>|array{}, comments: string}
      */
-    public function card(NewsPost $post, string $author, string $url, array $image = []): array
+    public function card(NewsPost $post, string $author, string $url, array $image = [], string $comments = ''): array
     {
         return [
             'title' => $post->title,
@@ -55,20 +56,22 @@ final class NewsPresenter
             'excerpt' => $this->excerpt($post),
             'pinned' => $post->pinned ? 'Pinned' : '',
             'image' => $image,
+            'comments' => $comments,
         ];
     }
 
     /**
      * @param list<NewsPost> $posts
      * @param callable(NewsPost): string $urlFor
+     * @param array<int, string> $comments post id => comment count text, from CommentPresenter::newsCounts()
      * @return list<array{title: string, url: string, date: string, datetime: string, author: string, excerpt: string, pinned: string}>
      */
-    public function cards(array $posts, callable $urlFor): array
+    public function cards(array $posts, callable $urlFor, array $comments = []): array
     {
         $names = $this->users->displayNames(array_map(static fn (NewsPost $post): int => $post->authorId, $posts));
         $pictures = $this->images?->findMany(array_values(array_filter(array_map(static fn (NewsPost $post): ?int => $post->imageId, $posts), static fn (?int $id): bool => $id !== null))) ?? [];
 
-        return array_map(fn (NewsPost $post): array => $this->card($post, $names[$post->authorId] ?? '', $urlFor($post), $this->imageData($post, $pictures[$post->imageId ?? 0] ?? null)), $posts);
+        return array_map(fn (NewsPost $post): array => $this->card($post, $names[$post->authorId] ?? '', $urlFor($post), $this->imageData($post, $pictures[$post->imageId ?? 0] ?? null), $comments[$post->id] ?? ''), $posts);
     }
 
     /**

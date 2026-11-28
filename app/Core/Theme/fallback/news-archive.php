@@ -25,7 +25,7 @@ lf_get_header();
             <?php foreach (lf_items('posts') as $card): ?>
                 <li class="lf-news-list__item">
                     <a class="lf-news-list__link" href="<?= lf_e($card['url'] ?? '') ?>"><?= lf_e($card['title'] ?? '') ?></a>
-                    <span class="lf-news-list__meta"><time datetime="<?= lf_e($card['datetime'] ?? '') ?>"><?= lf_e($card['date'] ?? '') ?></time></span>
+                    <span class="lf-news-list__meta"><time datetime="<?= lf_e($card['datetime'] ?? '') ?>"><?= lf_e($card['date'] ?? '') ?></time><?php if (($card['comments'] ?? '') !== ''): ?> &middot; <a href="<?= lf_e(($card['url'] ?? '') . '#comments') ?>"><?= lf_e($card['comments']) ?></a><?php endif; ?></span>
                     <?php if (($card['excerpt'] ?? '') !== ''): ?>
                         <p class="lf-news-list__excerpt"><?= lf_e($card['excerpt']) ?></p>
                     <?php endif; ?>

@@ -1584,6 +1584,10 @@ a.lf-tag__link:hover {
     margin: 0;
 }
 
+.lf-news-card__comments {
+    white-space: nowrap;
+}
+
 .lf-news-post {
     max-width: var(--lf-reading-width);
     margin-inline: auto;
