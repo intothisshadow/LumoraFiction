@@ -21,7 +21,7 @@ lf_get_header();
     <?php lf_part('notices'); ?>
     <header class="lf-story__header">
         <?php if (lf_has('story.cover.full')): ?>
-            <p class="lf-story__cover"><img class="lf-cover lf-cover--full" src="<?php lf_field('story.cover.full'); ?>" alt="<?php lf_field('story.cover.alt'); ?>"></p>
+            <p class="lf-story__cover"><img class="lf-cover lf-cover--full lf-cover--<?php lf_field('story.cover.orientation'); ?>" src="<?php lf_field('story.cover.full'); ?>" width="<?php lf_field('story.cover.width'); ?>" height="<?php lf_field('story.cover.height'); ?>" alt="<?php lf_field('story.cover.alt'); ?>"></p>
         <?php endif; ?>
         <h1 class="lf-story__title"><?php lf_field('story.title'); ?></h1>
         <?php lf_feed_link(); ?>

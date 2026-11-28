@@ -38,11 +38,6 @@ class ImageStore
 
     public const MIN_SIDE = 100;
 
-    /** Largest box each size is scaled to fit; a smaller picture is never enlarged. */
-    public const FULL = [600, 900];
-
-    public const THUMB = [200, 300];
-
     private const TYPES = [
         IMAGETYPE_JPEG => 'jpg',
         IMAGETYPE_PNG => 'png',

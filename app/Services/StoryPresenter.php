@@ -37,29 +37,51 @@ final class StoryPresenter
 {
     private readonly ClassificationLabels $labels;
 
+    /** What a story without a cover hands a theme. */
+    public const NO_COVER = ['thumb' => '', 'full' => '', 'alt' => '', 'width' => 0, 'height' => 0, 'thumb_width' => 0, 'thumb_height' => 0, 'orientation' => ''];
+
     public function __construct(private readonly ?CoverImageStore $covers = null, ?ClassificationLabels $labels = null)
     {
         $this->labels = $labels ?? new ClassificationLabels();
     }
 
     /**
-     * The addresses of a story's cover, or empty strings when it has none. The keys are always present so a theme
-     * can test one with lf_has() and never has to guard against a missing array.
+     * The addresses and shape of a story's cover, or empty values when it has none. The keys are always present so a
+     * theme can test one with lf_has() and never has to guard against a missing array. The sizes are the stored files'
+     * own (a cover saved before sizes were allowed to vary is simply smaller than the new limit), printed on the image
+     * so the page does not jump while it loads.
      *
-     * @return array{thumb: string, full: string, alt: string}
+     * @return array{thumb: string, full: string, alt: string, width: int, height: int, thumb_width: int, thumb_height: int, orientation: string}
      */
     public function cover(Story $story): array
     {
         if (!$story->hasCover() || $this->covers === null || !$this->covers->exists($story->coverFile)) {
-            return ['thumb' => '', 'full' => '', 'alt' => ''];
+            return self::NO_COVER;
         }
 
+        $hasThumb = $this->covers->exists($story->coverFile, true);
+        [$width, $height] = $this->covers->dimensions($story->coverFile);
+        // A missing thumbnail falls back to the full picture rather than a broken image.
+        [$thumbWidth, $thumbHeight] = $hasThumb ? $this->covers->dimensions($story->coverFile, true) : [$width, $height];
+
         return [
-            // A missing thumbnail falls back to the full picture rather than a broken image.
-            'thumb' => $this->covers->url($story->coverFile, $this->covers->exists($story->coverFile, true)),
+            'thumb' => $this->covers->url($story->coverFile, $hasThumb),
             'full' => $this->covers->url($story->coverFile),
             'alt' => $story->coverAlt,
+            'width' => $width,
+            'height' => $height,
+            'thumb_width' => $thumbWidth,
+            'thumb_height' => $thumbHeight,
+            'orientation' => $width === 0 || $height === 0 ? 'portrait' : self::orientation($width, $height),
         ];
+    }
+
+    /** A cover within a twentieth of square on either side counts as square, so a near-square crop is not called landscape. */
+    public static function orientation(int $width, int $height): string
+    {
+        $ratio = $width / max(1, $height);
+
+        return $ratio > 1.05 ? 'landscape' : ($ratio < 0.95 ? 'portrait' : 'square');
     }
 
     /**

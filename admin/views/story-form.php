@@ -166,9 +166,21 @@ $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class
 
                     <?php // Shown by the script once a picture is chosen; without a script the whole picture is used. ?>
                     <div class="lf-cropper" data-lf-cropper data-lf-ratio="1.5" hidden>
-                        <p class="lf-hint" id="cover_crop_hint">The story page shows the cover in a 3 by 2 frame. Drag the frame over the picture, or use the sliders, to choose the part to keep.</p>
+                        <p class="lf-hint" id="cover_crop_hint">Keep the whole picture, or choose a shape and drag the frame over the picture, or use the sliders, to pick the part to keep. The story page shows the cover in the shape you keep; story lists show it in a tall slot, whole when it is not tall.</p>
+                        <div class="lf-field">
+                            <label for="cover_crop_shape">Shape</label>
+                            <select id="cover_crop_shape" data-lf-crop-shape>
+                                <option value="whole" selected>Whole picture</option>
+                                <option value="landscape">Landscape (3 by 2)</option>
+                                <option value="portrait">Portrait (2 by 3)</option>
+                                <option value="square">Square</option>
+                                <option value="free">Free</option>
+                            </select>
+                        </div>
                         <canvas class="lf-cropper__canvas" width="480" height="320" role="img" aria-label="Preview of the picture with the frame"></canvas>
                         <div class="lf-cropper__controls">
+                            <div class="lf-field" data-lf-crop-free hidden><label for="cover_crop_width">Frame width</label><input type="range" id="cover_crop_width" min="10" max="100" value="100" step="1" data-lf-crop-fw></div>
+                            <div class="lf-field" data-lf-crop-free hidden><label for="cover_crop_height">Frame height</label><input type="range" id="cover_crop_height" min="10" max="100" value="100" step="1" data-lf-crop-fh></div>
                             <div class="lf-choice">
                                 <input type="checkbox" id="cover_crop_use" data-lf-crop-use>
                                 <label for="cover_crop_use">Crop the picture to this frame</label>

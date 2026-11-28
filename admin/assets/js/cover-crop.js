@@ -1,5 +1,7 @@
-// Optional manual crop for a story cover. When a picture is chosen, it is drawn on a canvas with a fixed-shape frame
-// over it. The frame moves by dragging or with the sliders, and the chosen area is sent as four fractions of the
+// Optional manual crop for a story cover. When a picture is chosen, it is drawn on a canvas with a frame over it. A
+// form with a shape list ([data-lf-crop-shape]) lets the writer keep the whole picture or pick a landscape, portrait,
+// square or free frame; one without it (the author picture) keeps its single fixed shape. The frame moves by dragging
+// or with the sliders, and the chosen area is sent as four fractions of the
 // picture (crop_x, crop_y, crop_w, crop_h) for the server to apply. Without this script, or without the box ticked,
 // the whole picture is sent. The picture is read with createImageBitmap, so nothing is loaded from an address and the
 // strict content policy needs no exception.
@@ -26,20 +28,39 @@
         w: box.querySelector('[name="crop_w"]'),
         h: box.querySelector('[name="crop_h"]')
     };
-    var ratio = parseFloat(box.getAttribute('data-lf-ratio')) || 1.5;
+    var shape = box.querySelector('[data-lf-crop-shape]');
+    var freeWidth = box.querySelector('[data-lf-crop-fw]');
+    var freeHeight = box.querySelector('[data-lf-crop-fh]');
+    var freeRows = box.querySelectorAll('[data-lf-crop-free]');
+    var RATIOS = { landscape: 1.5, portrait: 2 / 3, square: 1 };
+    var fixedRatio = parseFloat(box.getAttribute('data-lf-ratio')) || 1.5;
+    // 'ratio' keeps one fixed frame (no shape list), 'whole' keeps everything, 'free' lets width and height vary.
+    var mode = shape ? 'whole' : 'ratio';
+    var ratio = fixedRatio;
     var bitmap = null;
     var width = 0;
     var height = 0;
     var scale = 1;
     var dragging = false;
     // zoom is 1 or more; across and down are 0 to 1 positions inside the room the frame has to move.
-    var state = { zoom: 1, across: 0.5, down: 0.5 };
+    var state = { zoom: 1, across: 0.5, down: 0.5, fw: 1, fh: 1 };
 
     function clamp(value) {
         return Math.min(1, Math.max(0, value));
     }
 
     function frame() {
+        if (mode === 'whole') {
+            return { x: 0, y: 0, w: width, h: height };
+        }
+
+        if (mode === 'free') {
+            var freeW = width * state.fw;
+            var freeH = height * state.fh;
+
+            return { x: (width - freeW) * state.across, y: (height - freeH) * state.down, w: freeW, h: freeH };
+        }
+
         var baseWidth = width / height >= ratio ? height * ratio : width;
         var frameWidth = baseWidth / state.zoom;
         var frameHeight = frameWidth / ratio;
@@ -78,6 +99,13 @@
         var area = frame();
 
         zoom.value = String(Math.round(state.zoom * 100));
+        zoom.disabled = mode === 'whole' || mode === 'free';
+
+        if (freeWidth && freeHeight) {
+            freeWidth.value = String(Math.round(state.fw * 100));
+            freeHeight.value = String(Math.round(state.fh * 100));
+        }
+
         left.value = String(Math.round(state.across * 100));
         top.value = String(Math.round(state.down * 100));
         left.disabled = width - area.w < 1;
@@ -123,9 +151,17 @@
         scale = Math.min(480 / width, 360 / height, 1);
         canvas.width = Math.max(1, Math.round(width * scale));
         canvas.height = Math.max(1, Math.round(height * scale));
-        state = { zoom: 1, across: 0.5, down: 0.5 };
+        state = { zoom: 1, across: 0.5, down: 0.5, fw: 1, fh: 1 };
         use.checked = false;
         box.hidden = false;
+
+        if (shape) {
+            shape.value = 'whole';
+            chooseShape();
+
+            return;
+        }
+
         update();
     }
 
@@ -147,6 +183,42 @@
 
         load(file).then(show).catch(hide);
     });
+
+    // A new shape starts with the largest frame of that shape in the middle; the whole picture needs no crop at all.
+    function chooseShape() {
+        mode = shape.value === 'whole' || shape.value === 'free' ? shape.value : 'ratio';
+        ratio = RATIOS[shape.value] || fixedRatio;
+        state.zoom = 1;
+        state.across = 0.5;
+        state.down = 0.5;
+        state.fw = 1;
+        state.fh = 1;
+        use.checked = mode !== 'whole';
+
+        for (var i = 0; i < freeRows.length; i++) {
+            freeRows[i].hidden = mode !== 'free';
+        }
+
+        update();
+    }
+
+    if (shape) {
+        shape.addEventListener('change', chooseShape);
+    }
+
+    if (freeWidth && freeHeight) {
+        freeWidth.addEventListener('input', function () {
+            state.fw = Math.max(0.1, Math.min(1, parseInt(freeWidth.value, 10) / 100));
+            use.checked = true;
+            update();
+        });
+
+        freeHeight.addEventListener('input', function () {
+            state.fh = Math.max(0.1, Math.min(1, parseInt(freeHeight.value, 10) / 100));
+            use.checked = true;
+            update();
+        });
+    }
 
     zoom.addEventListener('input', function () {
         state.zoom = Math.max(1, Math.min(4, parseInt(zoom.value, 10) / 100));

@@ -57,7 +57,7 @@ $stats = [
         <?php if (($story['cover']['thumb'] ?? '') !== ''): ?>
             <?php // The picture repeats the title link beside it, so it is hidden from keyboards and screen readers here; the story page describes it. ?>
             <a class="lf-story-card__cover" href="<?= lf_e($story['url'] ?? '') ?>" tabindex="-1" aria-hidden="true">
-                <img class="lf-cover lf-cover--thumb" src="<?= lf_e($story['cover']['thumb']) ?>" alt="" loading="lazy" decoding="async">
+                <img class="lf-cover lf-cover--thumb lf-cover--<?= lf_e($story['cover']['orientation'] ?? 'portrait') ?>" src="<?= lf_e($story['cover']['thumb']) ?>"<?php if ((int) ($story['cover']['thumb_width'] ?? 0) > 0): ?> width="<?= (int) $story['cover']['thumb_width'] ?>" height="<?= (int) $story['cover']['thumb_height'] ?>"<?php endif; ?> alt="" loading="lazy" decoding="async">
             </a>
         <?php endif; ?>
     </div>

@@ -1337,6 +1337,12 @@ img {
     object-fit: cover;
 }
 
+/* A card keeps its tall slot so a list stays even: a portrait picture fills it, a landscape or square one is shown whole inside it. */
+.lf-cover--thumb.lf-cover--landscape,
+.lf-cover--thumb.lf-cover--square {
+    object-fit: contain;
+}
+
 .lf-cover--placeholder {
     background:
         linear-gradient(var(--lf-border), var(--lf-border)) 0.6rem 0.9rem / calc(100% - 1.2rem) 2px no-repeat,
@@ -1490,20 +1496,32 @@ img {
     font-size: 1.1rem;
 }
 
-/* A 600 by 400 frame, centred above the title; the picture fills it and is trimmed to fit rather than stretched. */
+/* The cover keeps its own shape, centred above the title and never trimmed, stretched or enlarged: a landscape one a little narrower than the text column, a portrait one narrower still and capped in height, a square one between. */
 .lf-story__cover {
-    width: 600px;
     max-width: 100%;
     margin: 0 auto 1.5rem;
 }
 
 .lf-story__cover .lf-cover--full {
-    width: 100%;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
+    width: auto;
+    max-width: 100%;
+    margin: 0 auto;
     border-color: transparent;
     border-radius: var(--lf-radius);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 6px 18px rgb(60 40 20 / 0.14);
+}
+
+.lf-story__cover .lf-cover--landscape {
+    max-width: min(100%, 720px);
+}
+
+.lf-story__cover .lf-cover--portrait {
+    max-width: min(100%, 420px);
+    max-height: 560px;
+}
+
+.lf-story__cover .lf-cover--square {
+    max-width: min(100%, 480px);
 }
 
 @media (prefers-color-scheme: dark) {

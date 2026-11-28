@@ -19,6 +19,14 @@ namespace LumoraFiction\Core\Media;
 
 final class CoverImageStore extends ImageStore
 {
+    /**
+     * Largest box each size is scaled to fit, so the longer side of a landscape, portrait or square cover is what is
+     * limited; a smaller picture is never enlarged.
+     */
+    public const FULL = [1200, 1200];
+
+    public const THUMB = [400, 400];
+
     public function __construct(string $directory, string $urlPath = 'content/uploads/covers')
     {
         parent::__construct($directory, $urlPath, ['' => self::FULL, '-thumb' => self::THUMB]);

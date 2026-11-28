@@ -974,7 +974,7 @@ final class StoryController extends WriterController
             'downloadsSiteOn' => $this->config !== null && DownloadSettings::enabled($this->config),
             'kudosPanel' => $story === null || $this->kudos === null ? null : ['allowed' => $this->kudos->storyAllows($story->id), 'count' => $this->kudos->count($story->id), 'site' => $this->config === null || KudosService::siteEnabled($this->config)],
             'authorProfileUrl' => $story !== null && $story->ownerId === $user->id ? AdminUrl::to('profile') : '',
-            'cover' => $story === null ? ['thumb' => '', 'full' => '', 'alt' => ''] : $this->presenter->cover($story),
+            'cover' => $story === null ? StoryPresenter::NO_COVER : $this->presenter->cover($story),
             'coverAvailable' => CoverImageStore::isAvailable(),
             'coverLimit' => (string) round(CoverImageStore::limitBytes() / 1048576, 1),
             'limits' => [
