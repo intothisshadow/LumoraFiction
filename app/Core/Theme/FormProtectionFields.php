@@ -27,8 +27,11 @@ use LumoraFiction\Helpers\Html;
  */
 final class FormProtectionFields
 {
-    /** The forms a visitor can use without being signed in, and that send mail or create something. */
-    public const PROTECTED_FORMS = ['account_register', 'account_forgot', 'account_resend'];
+    /**
+     * Every form whose handler runs the spam guard: a form left out here arrives without its timing fields and is
+     * always refused.
+     */
+    public const PROTECTED_FORMS = ['account_register', 'account_forgot', 'account_resend', 'comment_post', 'comment_reply'];
 
     public function __construct(private readonly FormShield $shield)
     {

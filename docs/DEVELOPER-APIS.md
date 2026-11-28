@@ -86,7 +86,7 @@ Lower priorities run first, and callbacks with the same priority run in the orde
 | `user_role_changed` | `User $user`, `UserRole $from`, `User $actor`, `string $reason` | After an administrator has changed an account's role and it has been saved. `$user` is the account as it is now, and `$reason` is empty when none was given. |
 | `user_status_changed` | `User $user`, `UserStatus $from`, `User $actor`, `string $reason` | After an administrator has suspended or reinstated an account. `$from` is the status the account had before; read the new one from `$user`. |
 | `user_publishing_override_changed` | `User $user`, `?PublishingOverride $from`, `User $actor` | After an administrator has changed how an author's stories are published. `$from` is null when the author followed the site setting. |
-| `lf_form_fields` | `string $formId` | Inside a public form, fired by the theme's form part. Core prints the hidden trap and timing fields here for `account_register`, `account_forgot` and `account_resend`. |
+| `lf_form_fields` | `string $formId` | Inside a public form, fired by the theme's form part. Core prints the hidden trap and timing fields here for `account_register`, `account_forgot`, `account_resend`, `comment_post` and `comment_reply`. |
 | `lf_head` | `string $view` | While a public page prints its `<head>`, after the stylesheets. Print markup the page needs there. |
 | `lf_body_open` | `string $view` | Right after the opening `<body>` of a public page. |
 | `lf_footer` | `string $view` | Just before the closing `</body>` of a public page, after queued scripts. |
