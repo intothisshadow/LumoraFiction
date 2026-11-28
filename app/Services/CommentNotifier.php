@@ -107,7 +107,7 @@ final class CommentNotifier
         $preferences = $this->comments->preferences($ownerId);
 
         if ($preferences['notify_comments']) {
-            $this->notifications->notify($ownerId, self::KIND, $comment->storyId, ($name === '' ? 'Someone' : $name) . ' commented on ' . $where . '.', 'comments');
+            $this->tell($ownerId, $comment->storyId, ($name === '' ? 'Someone' : $name) . ' commented on ' . $where . '.');
         }
 
         if ($preferences['email_comments']) {
@@ -127,7 +127,7 @@ final class CommentNotifier
             $preferences = $this->comments->preferences($ownerId);
 
             if ($preferences['notify_comments']) {
-                $this->notifications->notify($ownerId, self::KIND, $reply->storyId, $who . ' replied to a comment on ' . $where . '.', 'comments');
+                $this->tell($ownerId, $reply->storyId, $who . ' replied to a comment on ' . $where . '.');
             }
 
             if ($preferences['email_comments']) {
@@ -143,7 +143,7 @@ final class CommentNotifier
         $preferences = $this->comments->preferences($parent->userId);
 
         if ($preferences['notify_comments']) {
-            $this->notifications->notify($parent->userId, self::KIND, $reply->storyId, $who . ' replied to your comment on ' . $where . '.', 'comments');
+            $this->tell($parent->userId, $reply->storyId, $who . ' replied to your comment on ' . $where . '.');
         }
 
         if ($preferences['email_replies']) {
@@ -158,6 +158,18 @@ final class CommentNotifier
     {
         foreach ($this->comments->replyRecipients($comment->chapterId, $ownerId) as $person) {
             $this->email($person['id'], ($writer === '' ? 'The author' : $writer) . ' replied on ' . $where, ($writer === '' ? 'The author' : $writer) . ' commented on ' . $where . ", a chapter you commented on.\n\nRead it here: " . $url . "\n\nYou can stop these emails on your profile page.");
+        }
+    }
+
+    /**
+     * A deleted account's row stays under the neutral name, so it is checked here: nobody can ever read its inbox.
+     */
+    private function tell(int $userId, int $storyId, string $message): void
+    {
+        $left = $this->database->fetchColumn("SELECT 1 FROM {prefix}users WHERE id = :id AND status = 'deleted'", ['id' => $userId]);
+
+        if (!$left) {
+            $this->notifications->notify($userId, self::KIND, $storyId, $message, 'comments');
         }
     }
 
