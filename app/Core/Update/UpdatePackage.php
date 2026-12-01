@@ -24,6 +24,7 @@ final class UpdatePackage
      * @param list<string> $migrations migration file names the package ships
      * @param list<string> $packages bundled plugin and theme folders ("content/plugins/slug") the package ships
      * @param list<string> $extensions PHP extensions the release needs
+     * @param array<string, string> $packageVersions the Version: header of each shipped plugin and theme that states one, keyed by folder
      */
     public function __construct(
         public readonly string $version,
@@ -36,6 +37,7 @@ final class UpdatePackage
         public readonly string $minimumMysql,
         public readonly string $minimumMariadb,
         public readonly array $extensions,
+        public readonly array $packageVersions = [],
     ) {
     }
 }

@@ -129,7 +129,7 @@ $filtered = $filters['search'] !== '' || $filters['state'] !== '';
                     <td><span class="lf-status<?= $row->isPublished() ? ' lf-status--ok' : '' ?>"><?= Html::e($row->state->label()) ?></span></td>
                     <td><?= Html::e(implode(', ', array_filter([$row->inMenu ? 'Menu' : '', $row->inFooter ? 'Footer' : ''])) ?: 'Neither') ?></td>
                     <td><?= (int) $row->sortOrder ?></td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($row->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($row->updatedAt, 'Y-m-d H:i')) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($row->updatedAt, 'Y-m-d H:i') ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

@@ -203,7 +203,7 @@ $active = array_filter(['story' => 'Story ' . $filters['story'], 'chapter' => 'C
                             <?= $row['chapter_number'] > 0 ? 'Chapter ' . (int) $row['chapter_number'] : 'Chapter removed' ?>
                         <?php endif; ?>
                     </td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'Y-m-d H:i')) ?></time><?= $comment->wasEdited() ? '<br>edited' : '' ?></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($comment->createdAt, 'Y-m-d H:i') ?><?= $comment->wasEdited() ? '<br>edited' : '' ?></td>
                     <td><span class="lf-status<?= $statusClass($comment->status) ?>"><?= Html::e($comment->status->label()) ?></span></td>
                 </tr>
             <?php endforeach; ?>

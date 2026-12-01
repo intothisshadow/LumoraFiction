@@ -107,7 +107,7 @@ $bulkForm = 'lf-bulk-form';
                     <th scope="row"><code><?= Html::e($redirect['source']) ?></code></th>
                     <td><code><?= Html::e($redirect['target']) ?></code></td>
                     <td><?= Html::e($statuses[$redirect['status']] ?? (string) $redirect['status']) ?><?= $redirect['automatic'] ? ' <span class="lf-status">Automatic</span>' : '' ?></td>
-                    <td><time datetime="<?= Html::e(str_replace(' ', 'T', $redirect['created_at'])) ?>"><?= Html::e(substr($redirect['created_at'], 0, 10)) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($redirect['created_at'], 'Y-m-d') ?></td>
                     <td>
                         <form method="post" action="<?= Html::e($deleteBase . '/' . $redirect['id'] . '/delete') ?>" class="lf-inline-form">
                             <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">

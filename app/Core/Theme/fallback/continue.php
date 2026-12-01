@@ -37,7 +37,7 @@ lf_get_header();
                     <?php if (($card['whats_new'] ?? '') !== ''): ?>
                         <span class="lf-continue-item__new"><?= lf_e($card['whats_new']) ?> since you last read.</span>
                     <?php endif; ?>
-                    <span class="lf-continue-item__read">Last read <?= lf_e($card['read_on'] ?? '') ?></span>
+                    <span class="lf-continue-item__read">Last read <?php lf_time($card['read_on'] ?? '', $card['read_on_datetime'] ?? ''); ?></span>
                     <?php lf_part('bookmark-form', ['form' => $card['forget'] ?? []]); ?>
                 </li>
             <?php endforeach; ?>

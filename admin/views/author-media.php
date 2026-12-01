@@ -98,7 +98,7 @@ $pageLink = static fn (int $number): string => '?' . http_build_query(($owner > 
                     <td><img class="lf-media-table__thumb" src="<?= Html::e($files->url($image->fileName, true)) ?>" width="<?= (int) $image->thumbWidth ?>" height="<?= (int) $image->thumbHeight ?>" alt="" loading="lazy"></td>
                     <th scope="row"><?= Html::e($name) ?></th>
                     <td><?= $row['owner'] !== '' ? Html::e($row['owner']) : '&mdash;' ?></td>
-                    <td><time datetime="<?= Html::e(LocalTime::format($image->createdAt, 'c')) ?>"><?= Html::e(LocalTime::format($image->createdAt, 'Y-m-d H:i')) ?></time></td>
+                    <td><?= LocalTime::element($image->createdAt, 'Y-m-d H:i') ?></td>
                     <td><?= Html::e($size($image->sizeBytes)) ?></td>
                     <td><?= (int) $image->width ?> &times; <?= (int) $image->height ?></td>
                     <td><?= $row['uses'] > 0 ? (int) $row['uses'] . ($row['uses'] === 1 ? ' story' : ' stories') : 'Unused' ?></td>

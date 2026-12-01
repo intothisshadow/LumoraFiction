@@ -314,6 +314,19 @@ if (!function_exists('lf_term_links')) {
     }
 }
 
+if (!function_exists('lf_time')) {
+    /**
+     * Prints a date or time as a <time> element: the text to show, its full machine value, and, for a time of day shown
+     * in a person's own time zone, the zone as the element's title. Without a machine value only the text is printed.
+     */
+    function lf_time(mixed $text, mixed $datetime = '', mixed $zone = '', string $class = ''): void
+    {
+        $string = static fn (mixed $value): string => is_scalar($value) ? (string) $value : '';
+
+        echo \LumoraFiction\Core\Time\LocalTime::markup($string($text), $string($datetime), $string($zone), $class);
+    }
+}
+
 if (!function_exists('lf_e')) {
     /** Escapes a value for printing in HTML text or in a quoted attribute. */
     function lf_e(mixed $value): string

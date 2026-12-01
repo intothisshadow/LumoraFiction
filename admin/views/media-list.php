@@ -128,7 +128,7 @@ $query = static function (int $number) use ($kept): string {
                     <td><img class="lf-media-table__thumb" src="<?= Html::e($files->url($image->fileName, true)) ?>" width="<?= (int) $image->thumbWidth ?>" height="<?= (int) $image->thumbHeight ?>" alt="" loading="lazy"></td>
                     <th scope="row"><?= Html::e($image->fileName) ?><br><a href="<?= Html::e($usedUrl . '/' . $image->id . '/delete') ?>">Delete&hellip;</a></th>
                     <td><?= $row['owner'] !== '' ? Html::e($row['owner']) : '&mdash;' ?></td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($image->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($image->createdAt, 'Y-m-d H:i')) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($image->createdAt, 'Y-m-d H:i') ?></td>
                     <td><?= Html::e($size($image->sizeBytes)) ?></td>
                     <td><?= (int) $image->width ?> &times; <?= (int) $image->height ?></td>
                     <td><?php if ($row['uses'] > 0): ?><a href="<?= Html::e($usedUrl . '/' . $image->id) ?>"><?= (int) $row['uses'] ?> <?= $row['uses'] === 1 ? 'post' : 'posts' ?></a><?php else: ?>Unused<?php endif; ?></td>

@@ -21,8 +21,8 @@ $meta = array_filter([
     (string) ($story['status'] ?? ''),
     ($story['words'] ?? '') !== '' ? $story['words'] . ' words' : '',
     (string) ($story['chapters'] ?? ''),
-    ($story['updated'] ?? '') !== '' ? 'Updated ' . $story['updated'] : '',
 ], static fn (string $part): bool => $part !== '');
+$updated = (string) ($story['updated'] ?? '');
 
 ?>
 <article class="lf-story-card">
@@ -51,8 +51,8 @@ $meta = array_filter([
                 <?php endif; ?>
             </p>
         <?php endif; ?>
-        <?php if ($meta !== []): ?>
-            <p class="lf-story-card__meta"><?= lf_e(implode(' · ', $meta)) ?></p>
+        <?php if ($meta !== [] || $updated !== ''): ?>
+            <p class="lf-story-card__meta"><?= lf_e(implode(' · ', $meta)) ?><?php if ($updated !== ''): ?><?= $meta !== [] ? ' · ' : '' ?>Updated <?php lf_time($updated, $story['updated_datetime'] ?? ''); ?><?php endif; ?></p>
         <?php endif; ?>
         <?php if (is_array($story['term_groups'] ?? null) && $story['term_groups'] !== []): ?>
             <dl class="lf-story-card__terms">

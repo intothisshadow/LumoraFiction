@@ -31,7 +31,7 @@ final class PagePresenter
     }
 
     /**
-     * @return array{title: string, slug: string, html: SafeHtml, updated: string}
+     * @return array{title: string, slug: string, html: SafeHtml, updated: string, updated_datetime: string}
      */
     public function single(Page $page): array
     {
@@ -40,6 +40,7 @@ final class PagePresenter
             'slug' => $page->slug,
             'html' => new SafeHtml($this->renderer->render($page->content, $page->format)),
             'updated' => \LumoraFiction\Core\Time\LocalTime::format($page->updatedAt, 'j F Y'),
+            'updated_datetime' => \LumoraFiction\Core\Time\LocalTime::format($page->updatedAt, 'c'),
         ];
     }
 }

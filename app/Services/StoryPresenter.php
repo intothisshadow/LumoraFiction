@@ -172,7 +172,7 @@ final class StoryPresenter
      * @param int $chapters the story's published chapters; 0 leaves the count out
      * @param array<string, list<Term>> $terms the story's terms by kind; only the ones a card shows are used
      * @param array{series?: array<string, string>, collections?: list<array{title: string, url: string}>} $groupings the story's public series and collections, from StoryCardFacts
-     * @return array{title: string, url: string, author: string, author_url: string, summary: string, status: string, words: string, chapters: string, term_groups: list<array<string, mixed>>, series: array<string, string>, collections: list<array{title: string, url: string}>, updated: string, cover: array{thumb: string, full: string, alt: string}}
+     * @return array{title: string, url: string, author: string, author_url: string, summary: string, status: string, words: string, chapters: string, term_groups: list<array<string, mixed>>, series: array<string, string>, collections: list<array{title: string, url: string}>, updated: string, updated_datetime: string, cover: array{thumb: string, full: string, alt: string}}
      */
     public function card(Story $story, string $author, string $authorUrl, string $storyUrl, int $chapters = 0, array $terms = [], array $groupings = []): array
     {
@@ -191,6 +191,7 @@ final class StoryPresenter
             'chapters' => $chapters > 0 ? number_format($chapters) . ($chapters === 1 ? ' chapter' : ' chapters') : '',
             'term_groups' => $this->cardTerms($terms),
             'updated' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'j F Y'),
+            'updated_datetime' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'c'),
             'cover' => $this->cover($story),
         ];
     }
@@ -262,8 +263,10 @@ final class StoryPresenter
             'words' => number_format($story->wordCount),
             'language' => strtoupper($story->language),
             // Empty until first published, so a theme can leave the line out with lf_has().
-            'published' => \LumoraFiction\Core\Time\LocalTime::format($story->publishedAt, 'j F Y') ?? '',
+            'published' => \LumoraFiction\Core\Time\LocalTime::format($story->publishedAt, 'j F Y'),
+            'published_datetime' => \LumoraFiction\Core\Time\LocalTime::format($story->publishedAt, 'c'),
             'updated' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'j F Y'),
+            'updated_datetime' => \LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'c'),
         ];
     }
 }

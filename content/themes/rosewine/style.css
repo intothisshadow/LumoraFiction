@@ -1,6 +1,7 @@
 /*
 Theme Name: Rosewine
-Version: 1.3.0
+Version: 1.4.0
+Requires at least: 1.6.0
 Author: Ariane
 Description: Deep wine, dusty rose and blush gradients over warm cream, with light and dark colours and reader controls for text size and width.
 */
@@ -242,12 +243,19 @@ img {
     padding-block: 1rem;
 }
 
+/* Long words and enlarged text wrap instead of pushing the page sideways. */
+body {
+    overflow-wrap: anywhere;
+}
+
 .lf-site-title {
+    min-width: 0;
     margin: 0;
     font-family: var(--lf-font-story);
     font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .lf-site-title a {
@@ -797,6 +805,14 @@ img {
 
 .lf-form__input[aria-invalid="true"] {
     border-color: var(--lf-danger);
+}
+
+.lf-zone-search__input {
+    margin-bottom: 0.5rem;
+}
+
+.lf-zone-search__status {
+    display: block;
 }
 
 .lf-form__hint {
@@ -3205,10 +3221,10 @@ select.lf-form__input:hover {
     }
 }
 
-/* The theme switcher in the header: a frosted pill joined to its button, with a quiet small-caps label. */
+/* The theme switcher in the header: a list shaped like the colour button beside it, with a quiet small-caps label. The
+   button that a visitor without scripts presses stands on its own, so the list looks whole with or without it. */
 .lf-site-header-wrap .lf-theme-switch {
-    column-gap: 0;
-    row-gap: 0.4rem;
+    gap: 0.4rem;
 }
 
 .lf-site-header-wrap .lf-theme-switch__label {
@@ -3222,25 +3238,26 @@ select.lf-form__input:hover {
 
 .lf-site-header-wrap .lf-theme-switch__select,
 .lf-site-header-wrap .lf-theme-switch .lf-menu__button {
-    min-height: 2.4rem;
-    padding-inline: 1.1rem 0.95rem;
-    background: color-mix(in srgb, var(--lf-surface) 80%, transparent);
-    border: 1px solid color-mix(in srgb, var(--lf-surface) 55%, transparent);
-    border-right-color: transparent;
-    border-radius: 999px 0 0 999px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-    font-weight: 500;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+    background: var(--lf-bg);
+    border: 1px solid var(--lf-control-border);
+    border-radius: var(--lf-radius);
+    box-shadow: none;
+}
+
+.lf-site-header-wrap .lf-theme-switch__select:hover,
+.lf-site-header-wrap .lf-theme-switch .lf-menu__button:hover {
+    border-color: var(--lf-link);
 }
 
 .lf-site-header-wrap .lf-theme-switch__button {
-    min-height: 2.4rem;
+    min-height: 2.5rem;
     padding-inline: 1.15rem;
     background: var(--lf-grad-button);
     color: var(--lf-on-accent);
     border: 1px solid transparent;
-    border-radius: 0 999px 999px 0;
+    border-radius: var(--lf-radius);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     font-weight: 600;
 }
@@ -3534,8 +3551,9 @@ select.lf-form__input option,
         margin: 0;
     }
 
-    .lf-site-header-wrap .lf-theme-switch {
-        gap: 0.4rem;
+    .lf-site-header-wrap .lf-theme-switch__select,
+    .lf-site-header-wrap .lf-theme-switch .lf-menu__button {
+        min-height: 2.75rem;
     }
 
     .lf-site-header-wrap .lf-theme-switch__select {
@@ -3562,6 +3580,38 @@ select.lf-form__input option,
     .lf-story-card__terms,
     .lf-story-card__summary {
         clear: both;
+    }
+
+    .lf-nav__toggle {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .lf-site-header__tools .lf-scheme-button {
+        min-height: 2.75rem;
+    }
+
+    .lf-browse__cards,
+    .lf-search-form__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lf-search-form__field,
+    .lf-downloads,
+    .lf-downloads__toggle,
+    .lf-downloads__link {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .lf-downloads__link {
+        flex-wrap: wrap;
+    }
+
+    .lf-button {
+        max-width: 100%;
+        white-space: normal;
     }
 }
 

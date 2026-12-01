@@ -120,7 +120,8 @@ require __DIR__ . '/_head.php';
 
                 <div class="field<?= isset($errors['timezone']) ? ' field--error' : '' ?>">
                     <label for="timezone">Time zone</label>
-                    <select id="timezone" name="timezone" required<?= isset($errors['timezone']) ? ' aria-invalid="true" aria-describedby="timezone-error"' : '' ?>>
+                    <?php // The browser's zone is only suggested on a fresh form, never over a choice already sent. ?>
+                    <select id="timezone" name="timezone" required<?= isset($values['timezone']) ? '' : ' data-lf-detect-zone' ?><?= isset($errors['timezone']) ? ' aria-invalid="true" aria-describedby="timezone-error"' : '' ?>>
                         <?php foreach ($timezones as $timezone): ?>
                             <option value="<?= Html::e($timezone) ?>"<?= $timezone === $selectedTimezone ? ' selected' : '' ?>><?= Html::e($timezone) ?></option>
                         <?php endforeach; ?>
@@ -174,4 +175,5 @@ require __DIR__ . '/_head.php';
         </form>
 
         <script src="<?= Html::e($installUrl) ?>assets/install.js" defer></script>
+        <script src="<?= Html::e($baseUrl) ?>/assets/js/time-zone.js" defer></script>
 <?php require __DIR__ . '/_foot.php'; ?>

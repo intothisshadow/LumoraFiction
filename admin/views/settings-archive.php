@@ -203,6 +203,7 @@ $modeHints = [
 
         <p><button type="submit" class="lf-button">Save time zone</button></p>
     </form>
+    <script src="<?= Html::e(\LumoraFiction\Core\Http\BasePath::get() . '/assets/js/time-zone.js?v=' . rawurlencode($assetVersion)) ?>" defer></script>
 <?php endif; ?>
 
 <?php if ($catalogue !== []): ?>

@@ -10,6 +10,39 @@
         summary.focus();
     }
 
+    selectBrowserZone(document.querySelector('select[data-lf-detect-zone]'));
+
+    // Picks the browser's time zone in the list. Some browsers still report names PHP has replaced.
+    function selectBrowserZone(select) {
+        var renamed = {
+            'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+            'Asia/Calcutta': 'Asia/Kolkata',
+            'Asia/Katmandu': 'Asia/Kathmandu',
+            'Asia/Rangoon': 'Asia/Yangon',
+            'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+            'Europe/Kiev': 'Europe/Kyiv'
+        };
+        var zone = '';
+
+        if (!select || !window.Intl) {
+            return;
+        }
+
+        try {
+            zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch (error) {
+            return;
+        }
+
+        zone = renamed[zone] || zone;
+
+        Array.prototype.forEach.call(select.options, function (option) {
+            if (option.value === zone) {
+                select.value = zone;
+            }
+        });
+    }
+
     if (!warning || !window.fetch) {
         return;
     }

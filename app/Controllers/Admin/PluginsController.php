@@ -283,7 +283,7 @@ final class PluginsController extends AdminController
             $text .= ' It stays on and starts with the new files on the next page.';
         }
 
-        return $done['bundled'] ? $text . ' It comes with Lumora Fiction, so updating the whole site may put the bundled copy back.' : $text;
+        return $done['bundled'] ? $text . ' It comes with Lumora Fiction: updating the whole site keeps this copy only while its version is higher than the one that release ships.' : $text;
     }
 
     /**

@@ -1,6 +1,7 @@
 /*
 Theme Name: Classic Archive
-Version: 1.1.0
+Version: 1.2.0
+Requires at least: 1.6.0
 Author: Ariane
 Description: A traditional fandom-archive look. Compact story blurbs with rating and status squares and tag lists, a filter sidebar on search, an optional picture band under the header, light and dark colours, and reader controls for text size and width.
 */
@@ -232,12 +233,19 @@ img {
     padding-block: 0.75rem;
 }
 
+/* Long words and enlarged text wrap instead of pushing the page sideways. */
+body {
+    overflow-wrap: anywhere;
+}
+
 .lf-site-title {
+    min-width: 0;
     margin: 0;
     font-family: var(--lf-font-story);
     font-size: 1.6rem;
     font-weight: 700;
     line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .lf-site-title a {
@@ -631,6 +639,7 @@ img {
 
 .lf-theme-switch__select {
     min-width: 8rem;
+    min-height: 2.5rem;
 }
 
 .lf-theme-switch__label {
@@ -815,6 +824,14 @@ img {
 
 .lf-form__input[aria-invalid="true"] {
     border-color: var(--lf-danger);
+}
+
+.lf-zone-search__input {
+    margin-bottom: 0.5rem;
+}
+
+.lf-zone-search__status {
+    display: block;
 }
 
 .lf-form__hint {
@@ -2985,6 +3002,7 @@ html[data-lf-reader-mode="on"]:has([data-lf-reader-exit]) .lf-chapter__text p {
 
     .lf-theme-switch__select {
         max-width: 10.5rem;
+        min-height: 2.75rem;
     }
 
     .lf-nav__list {
@@ -2993,6 +3011,40 @@ html[data-lf-reader-mode="on"]:has([data-lf-reader-exit]) .lf-chapter__text p {
 
     .lf-nav__link {
         padding: 0.65rem 0.6rem;
+    }
+
+    .lf-nav__toggle {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .lf-site-header__tools .lf-scheme-button {
+        min-height: 2.75rem;
+    }
+
+    .lf-browse__cards,
+    .lf-search-form__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lf-search__aside,
+    .lf-search-form__field,
+    .lf-search-form__more,
+    .lf-downloads,
+    .lf-downloads__toggle,
+    .lf-downloads__link {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .lf-downloads__link {
+        flex-wrap: wrap;
+    }
+
+    .lf-button {
+        max-width: 100%;
+        white-space: normal;
     }
 }
 

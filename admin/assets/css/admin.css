@@ -755,6 +755,7 @@ fieldset.lf-card legend {
 .lf-field input[type="url"],
 .lf-field input[type="email"],
 .lf-field input[type="date"],
+.lf-field input[type="search"],
 .lf-field select {
     width: 100%;
     max-width: 28rem;
@@ -768,6 +769,20 @@ fieldset.lf-card legend {
 
 .lf-field--error select {
     border: 2px solid var(--error);
+}
+
+.lf-zone-search__label {
+    display: block;
+    margin-top: 0.25rem;
+    font-weight: normal;
+}
+
+.lf-field .lf-zone-search__input {
+    margin-bottom: 0.5rem;
+}
+
+.lf-zone-search__status {
+    display: block;
 }
 
 .lf-choice {
@@ -1530,48 +1545,92 @@ fieldset.lf-card legend {
 
 /* Plugins */
 
-.lf-plugin-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 1rem;
+.lf-plugin-toolbar__check {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+}
+
+.lf-plugin-toolbar__check .lf-hint {
+    flex: 1 1 18rem;
     margin: 0;
+}
+
+.lf-plugin-toolbar .lf-bulk {
+    margin-bottom: 0;
+}
+
+.lf-plugin-list {
+    margin: 0 0 1.25rem;
     padding: 0;
     list-style: none;
 }
 
-.lf-plugin-card {
-    margin-bottom: 0;
+/* One plugin per row: tick box, details, then its buttons at the top right. */
+.lf-plugin-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
 }
 
-.lf-plugin-card--active {
+.lf-plugin-row--active {
     border-color: var(--accent);
     border-width: 2px;
 }
 
-.lf-plugin-card__name {
+.lf-plugin-row__select {
+    padding-top: 0.2rem;
+}
+
+.lf-plugin-row__details {
+    overflow-wrap: anywhere;
+}
+
+.lf-plugin-row__title {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
-    margin: 0 0 0.25rem;
+    gap: 0.35rem 0.6rem;
+}
+
+.lf-plugin-row__name {
+    margin: 0;
     font-size: 1.1rem;
 }
 
-.lf-plugin-card__badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    margin: 0 0 0.5rem;
+.lf-plugin-row__version {
+    color: var(--muted);
 }
 
-.lf-plugin-card__actions {
+.lf-plugin-row__description,
+.lf-plugin-row__facts,
+.lf-plugin-row__details .lf-notice {
+    margin: 0.4rem 0 0;
+}
+
+.lf-plugin-row__actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.5rem;
-    margin-top: 0.75rem;
 }
 
-.lf-plugin-card__actions form {
+.lf-plugin-row__actions form {
     margin: 0;
+}
+
+@media (max-width: 48rem) {
+    .lf-plugin-row {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .lf-plugin-row__actions {
+        grid-column: 2;
+        justify-content: flex-start;
+    }
 }
 
 /* A badge that states something without asking for attention; the words carry the meaning, never the colour alone. */

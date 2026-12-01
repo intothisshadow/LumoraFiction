@@ -18,7 +18,7 @@ declare(strict_types=1);
 use LumoraFiction\Core\Update\UpdatePackage;
 use LumoraFiction\Helpers\Html;
 
-/** @var array{package: UpdatePackage, source: string, verified: bool, checks: list<array{label: string, status: string, detail: string}>, passes: bool, skipped: list<string>, added: list<string>} $review */
+/** @var array{package: UpdatePackage, source: string, verified: bool, checks: list<array{label: string, status: string, detail: string}>, passes: bool, skipped: list<string>, added: list<string>, kept: list<array{package: string, installed: string, release: string}>} $review */
 /** @var string $from */
 /** @var string $csrfToken */
 /** @var string $startAction */
@@ -71,6 +71,9 @@ $marks = ['ok' => 'Passed', 'warning' => 'Note', 'error' => 'Problem'];
 
     <?php if ($review['skipped'] !== []): ?>
         <p class="lf-hint">Left out, because they were removed from this site earlier: <?= Html::e(implode(', ', array_map(static fn (string $dir): string => basename($dir), $review['skipped']))) ?>.</p>
+    <?php endif; ?>
+    <?php if ($review['kept'] !== []): ?>
+        <p class="lf-hint">Left as they are, because this site has a newer version than the release: <?= Html::e(implode(', ', array_map(static fn (array $kept): string => basename($kept['package']) . ' (installed ' . $kept['installed'] . ', release ' . $kept['release'] . ')', $review['kept']))) ?>.</p>
     <?php endif; ?>
     <?php if ($review['added'] !== []): ?>
         <p class="lf-hint">New with this release, installed but not turned on: <?= Html::e(implode(', ', array_map(static fn (string $dir): string => basename($dir), $review['added']))) ?>.</p>

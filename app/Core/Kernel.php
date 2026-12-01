@@ -173,6 +173,7 @@ use LumoraFiction\Core\Theme\ThemeInstaller;
 use LumoraFiction\Core\Theme\ReadingPositionScript;
 use LumoraFiction\Core\Theme\ThemeRenderer;
 use LumoraFiction\Core\Theme\ThemeScreenshot;
+use LumoraFiction\Core\Theme\TimeZoneSearchScript;
 use LumoraFiction\Controllers\AccountController;
 use LumoraFiction\Controllers\ArchiveController;
 use LumoraFiction\Core\Theme\AccountNavigation;
@@ -471,6 +472,7 @@ final class Kernel
         $formGuard = new FormGuard($formShield, $securityEvents);
         $registrationGuard = new RegistrationGuard($registrationThrottle, $formGuard, $securityEvents, $spamSettings, $akismet, $hooks, $audit);
         (new FormProtectionFields($formShield))->register($hooks);
+        (new TimeZoneSearchScript())->register($hooks);
         (new RegistrationNotices($registrationThrottle))->register($hooks);
 
         // The template tags are plain functions so a theme can call them; they only forward to ThemeContext.

@@ -30,7 +30,7 @@ use LumoraFiction\Models\ChapterRevision;
 
 <form method="post" action="<?= Html::e($action) ?>" class="lf-form lf-card">
     <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">
-    <h2>Saved <time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($revision->createdAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($revision->createdAt, 'Y-m-d H:i')) ?></time></h2>
+    <h2>Saved <?= \LumoraFiction\Core\Time\LocalTime::element($revision->createdAt, 'Y-m-d H:i') ?></h2>
     <p class="lf-hint">Going back gives the chapter this title, text, notes and end notes. What it has now is kept as another earlier version, so you can change your mind. A published chapter shows the older text to readers straight away.</p>
     <p><button type="submit" class="lf-button">Go back to this version</button></p>
 </form>

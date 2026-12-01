@@ -156,6 +156,16 @@ final class PackageInspector
             }
         }
 
+        $packageVersions = [];
+
+        foreach (array_keys($packages) as $package) {
+            $found = PackageVersion::fromHeader($package, $this->read($zip, $files, PackageVersion::headerFile($package), PackageVersion::HEADER_BYTES));
+
+            if ($found !== null) {
+                $packageVersions[$package] = $found;
+            }
+        }
+
         return new UpdatePackage(
             $version,
             $files,
@@ -167,6 +177,7 @@ final class PackageInspector
             $requirements['mysql'],
             $requirements['mariadb'],
             $requirements['extensions'],
+            $packageVersions,
         );
     }
 
@@ -197,11 +208,11 @@ final class PackageInspector
     /**
      * @param list<array{index: int, path: string, size: int, source: string}> $files
      */
-    private function read(ZipArchive $zip, array $files, string $path): string
+    private function read(ZipArchive $zip, array $files, string $path, int $bytes = 65536): string
     {
         foreach ($files as $file) {
             if ($file['path'] === $path) {
-                $content = $zip->getFromIndex($file['index'], 65536);
+                $content = $zip->getFromIndex($file['index'], $bytes);
 
                 return $content === false ? '' : $content;
             }

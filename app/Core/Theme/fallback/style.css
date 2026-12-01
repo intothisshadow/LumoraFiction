@@ -295,6 +295,14 @@ a:focus-visible {
     border-color: var(--lf-fb-danger);
 }
 
+.lf-zone-search__input {
+    margin-bottom: 0.5rem;
+}
+
+.lf-zone-search__status {
+    display: block;
+}
+
 .lf-form__hint,
 .lf-form__error {
     margin: 0.25rem 0 0;

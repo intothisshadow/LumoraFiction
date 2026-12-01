@@ -20,6 +20,8 @@ namespace LumoraFiction\Core\Time;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
+use LumoraFiction\Helpers\Html;
+use LumoraFiction\Services\TimeZoneSettings;
 use Throwable;
 
 /**
@@ -111,6 +113,47 @@ final class LocalTime
     public static function format(mixed $stored, string $format): string
     {
         return self::of($stored)?->format($format) ?? '';
+    }
+
+    /**
+     * The words that say which zone a time of day is in, for a person who chose their own; empty for everyone else, who
+     * sees the site's zone, and when there is no value. The offset is the one in force at that moment.
+     */
+    public static function zoneNote(mixed $stored): string
+    {
+        $moment = self::of($stored);
+
+        return self::$person === null || $moment === null ? '' : 'Time zone: ' . TimeZoneSettings::label(self::$person->getName(), $moment);
+    }
+
+    /**
+     * A stored value as a <time> element carrying the full machine value, or an empty string when there is none. A format
+     * that shows a time of day also gets the zone note.
+     */
+    public static function element(mixed $stored, string $format): string
+    {
+        $moment = self::of($stored);
+
+        if ($moment === null) {
+            return '';
+        }
+
+        // An unescaped H, G, g or h in the format is a clock hour.
+        $showsClock = preg_match('/(?<!\\\\)[HGgh]/', $format) === 1;
+
+        return self::markup($moment->format($format), $moment->format('c'), $showsClock ? self::zoneNote($stored) : '');
+    }
+
+    /** The <time> element itself, from text a presenter has already formatted. Without a machine value only the text is given. */
+    public static function markup(string $text, string $datetime, string $note = '', string $class = ''): string
+    {
+        $class = $class === '' ? '' : ' class="' . Html::e($class) . '"';
+
+        if ($datetime === '') {
+            return $class === '' ? Html::e($text) : '<span' . $class . '>' . Html::e($text) . '</span>';
+        }
+
+        return '<time' . $class . ' datetime="' . Html::e($datetime) . '"' . ($note === '' ? '' : ' title="' . Html::e($note) . '"') . '>' . Html::e($text) . '</time>';
     }
 
     private static function zone(string $identifier): ?DateTimeZone

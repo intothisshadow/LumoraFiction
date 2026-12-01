@@ -46,7 +46,7 @@ use LumoraFiction\Helpers\Html;
         </dl>
         <p><?= Html::e($note) ?></p>
         <?php if ($bundled): ?>
-            <p>This one comes with Lumora Fiction, so updating the whole site later may put the bundled copy back.</p>
+            <p>This one comes with Lumora Fiction. A later update of the whole site keeps your copy while its version is higher than the one that release ships, and otherwise puts the bundled copy back.</p>
         <?php endif; ?>
         <?php if ($notesHtml !== null && $notesHtml !== ''): ?>
             <h3>What changed</h3>

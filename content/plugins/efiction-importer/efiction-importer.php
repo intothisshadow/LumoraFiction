@@ -15,7 +15,7 @@
 
 /**
  * Plugin Name: eFiction Importer
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Ariane
  * Description: Reads an eFiction 3.5 database and brings its authors, stories, chapters and classification across, with a preview, a report and a way to undo it.
  * Requires PHP: 8.3

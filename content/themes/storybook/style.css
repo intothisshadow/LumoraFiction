@@ -1,6 +1,7 @@
 /*
 Theme Name: Storybook
-Version: 1.5.0
+Version: 1.6.0
+Requires at least: 1.6.0
 Author: Ariane
 Description: The default theme. Warm, readable and calm, with generous spacing, light and dark colours, and reader controls for text size and width.
 */
@@ -212,12 +213,19 @@ img {
     padding-block: 1rem;
 }
 
+/* Long words and enlarged text wrap instead of pushing the page sideways. */
+body {
+    overflow-wrap: anywhere;
+}
+
 .lf-site-title {
+    min-width: 0;
     margin: 0;
     font-family: var(--lf-font-story);
     font-size: 1.5rem;
     font-weight: 700;
     line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
 .lf-site-title a {
@@ -563,6 +571,7 @@ img {
 
 .lf-theme-switch__select {
     min-width: 8rem;
+    min-height: 2.5rem;
 }
 
 .lf-theme-switch__label {
@@ -747,6 +756,14 @@ img {
 
 .lf-form__input[aria-invalid="true"] {
     border-color: var(--lf-danger);
+}
+
+.lf-zone-search__input {
+    margin-bottom: 0.5rem;
+}
+
+.lf-zone-search__status {
+    display: block;
 }
 
 .lf-form__hint {
@@ -2820,6 +2837,7 @@ html[data-lf-reader-mode="on"]:has([data-lf-reader-exit]) .lf-chapter__text p {
 
     .lf-theme-switch__select {
         max-width: 10.5rem;
+        min-height: 2.75rem;
     }
 
     /* The cover sits beside the title and author; everything after them runs across the whole card. */
@@ -2842,6 +2860,38 @@ html[data-lf-reader-mode="on"]:has([data-lf-reader-exit]) .lf-chapter__text p {
     .lf-story-card__terms,
     .lf-story-card__summary {
         clear: both;
+    }
+
+    .lf-nav__toggle {
+        width: 2.75rem;
+        height: 2.75rem;
+    }
+
+    .lf-site-header__tools .lf-scheme-button {
+        min-height: 2.75rem;
+    }
+
+    .lf-browse__cards,
+    .lf-search-form__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lf-search-form__field,
+    .lf-downloads,
+    .lf-downloads__toggle,
+    .lf-downloads__link {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .lf-downloads__link {
+        flex-wrap: wrap;
+    }
+
+    .lf-button {
+        max-width: 100%;
+        white-space: normal;
     }
 }
 

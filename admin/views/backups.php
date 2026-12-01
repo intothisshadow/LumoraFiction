@@ -64,7 +64,7 @@ $size = static fn (mixed $bytes): string => BackupListing::size($bytes);
             <tbody>
                 <?php foreach ($backups as $backup): ?>
                     <tr>
-                        <th scope="row"><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($backup['created_at'] ?? ''))) ?>"><?= Html::e((string) ($backup['created_at'] ?? '')) ?></time></th>
+                        <th scope="row"><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($backup['created_at'] ?? '')) . 'Z') ?>"><?= Html::e((string) ($backup['created_at'] ?? '')) ?></time></th>
                         <td><?= Html::e($kinds[(string) ($backup['kind'] ?? '')] ?? 'Backup') ?><?= $backup['complete'] ? '' : ' <span class="lf-badge">Not finished</span>' ?></td>
                         <td><?= Html::e((string) ($backup['app_version'] ?? '')) ?></td>
                         <td><?= $backup['complete'] ? Html::e($size(($backup['files_bytes'] ?? 0) + ($backup['db_bytes'] ?? 0))) : '' ?></td>

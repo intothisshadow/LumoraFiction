@@ -59,7 +59,7 @@ use LumoraFiction\Models\Series;
                     <?php if ($all): ?><td><?= Html::e($row['owner']) ?></td><?php endif; ?>
                     <td><?= (int) $row['stories'] ?></td>
                     <td><?= Html::e($series->workStatus->label()) ?></td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($series->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($series->updatedAt, 'Y-m-d H:i')) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($series->updatedAt, 'Y-m-d H:i') ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

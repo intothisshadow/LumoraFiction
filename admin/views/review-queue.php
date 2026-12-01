@@ -67,7 +67,7 @@ $query = static fn (int $number): string => ($parts = $sort->query() + ($number 
                     <td><?= Html::e($owners[$story->ownerId] ?? 'Unknown') ?></td>
                     <td><?= (int) $counts['total'] ?><?php if ((int) $counts['total'] > (int) $counts['published']): ?><br><span class="lf-hint"><?= (int) $counts['published'] === 0 ? 'None published: it stays hidden after approval' : (int) $counts['published'] . ' published, ' . ((int) $counts['total'] - (int) $counts['published']) . ' in draft' ?></span><?php endif; ?></td>
                     <td><?= number_format($story->wordCount) ?></td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'c')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($story->updatedAt, 'Y-m-d H:i')) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($story->updatedAt, 'Y-m-d H:i') ?></td>
                     <td class="lf-review-queue__actions">
                         <form method="post" action="<?= Html::e($reviewUrl . '/' . $story->id . '/approve') ?>" class="lf-inline-form">
                             <input type="hidden" name="csrf_token" value="<?= Html::e($csrfToken) ?>">

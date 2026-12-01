@@ -20,7 +20,7 @@ The installer checks all of the above before doing anything else and shows a cle
 1. Create an empty database and a database user with full rights on it, using your host's control panel.
 2. Upload the Lumora Fiction files to your web space, in the site's root folder or a subfolder.
 3. Open the site in your browser. You are taken to the installer automatically; if not, go to `/install/` on your site.
-4. Fill in the database details, the site name and address, and the first administrator account, then choose **Install Lumora Fiction**. You can also pick a starter list for ratings, warnings and relationship categories, or none; it is optional and can be done later under Settings.
+4. Fill in the database details, the site name and address, and the first administrator account, then choose **Install Lumora Fiction**. You can also pick a starter list for ratings, warnings and relationship categories, or none; it is optional and can be done later under Settings. The **Time zone** list starts on your browser's own zone when JavaScript is on; check it, or type a city in **Search for a city or region**. You can change it later under **Settings > Archive**.
 
 Before it builds anything, the installer checks your server (a missing PHP extension, a folder the web server cannot write to) and tests that the database login can create and change tables. If something fails part-way, it removes what it created, so you can correct the problem and submit the form again.
 

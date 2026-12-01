@@ -24,6 +24,7 @@ use LumoraFiction\Core\Http\MaintenanceFlag;
 use LumoraFiction\Core\Update\CompatibilityChecker;
 use LumoraFiction\Core\Update\FileSync;
 use LumoraFiction\Core\Update\PackageInspector;
+use LumoraFiction\Core\Update\PackageVersion;
 use LumoraFiction\Core\Update\UpdateException;
 use LumoraFiction\Core\Update\UpdateLayout;
 use LumoraFiction\Core\Update\UpdatePackage;
@@ -198,9 +199,9 @@ final class UpdateService
 
     /**
      * What the administrator reviews before confirming: the package, where it came from, every check, and the bundled
-     * plugins and themes that would be left out because they were removed.
+     * plugins and themes that would be left out because they were removed or are newer on this site.
      *
-     * @return array{package: UpdatePackage, source: string, verified: bool, checks: list<array{label: string, status: string, detail: string}>, passes: bool, skipped: list<string>, added: list<string>}|null
+     * @return array{package: UpdatePackage, source: string, verified: bool, checks: list<array{label: string, status: string, detail: string}>, passes: bool, skipped: list<string>, added: list<string>, kept: list<array{package: string, installed: string, release: string}>}|null
      */
     public function review(): ?array
     {
@@ -219,7 +220,7 @@ final class UpdateService
         }
 
         $checks = $this->compatibility->check($package, $this->backups->estimateBytes());
-        [$skipped, $added] = $this->planPackages($package);
+        [$skipped, $added, $kept] = $this->planPackages($package);
 
         return [
             'package' => $package,
@@ -229,6 +230,7 @@ final class UpdateService
             'passes' => CompatibilityChecker::passes($checks),
             'skipped' => $skipped,
             'added' => $added,
+            'kept' => $kept,
         ];
     }
 
@@ -258,7 +260,8 @@ final class UpdateService
         }
 
         $run = new UpdateRun(bin2hex(random_bytes(6)), UpdateRun::KIND_UPDATE, $review['source'], $this->installedVersion(), $review['package']->version, self::UPDATE_STEPS, time());
-        $run->skipPackages = $review['skipped'];
+        $run->keptPackages = array_column($review['kept'], 'package');
+        $run->skipPackages = [...$review['skipped'], ...$run->keptPackages];
         $run->addedPackages = $review['added'];
         $run->note('Update from ' . $run->fromVersion . ' to ' . $run->toVersion . ' started.');
 
@@ -565,8 +568,15 @@ final class UpdateService
         $this->flushOpcache();
         $run->note('Files installed (' . $report['written'] . ' written, ' . $report['removed'] . ' removed).');
 
-        if ($report['skipped'] !== []) {
-            $run->note('Left out because they were removed from this site: ' . implode(', ', $report['skipped']) . '.');
+        $removed = array_values(array_diff($report['skipped'], $run->keptPackages));
+        $kept = array_values(array_intersect($report['skipped'], $run->keptPackages));
+
+        if ($removed !== []) {
+            $run->note('Left out because they were removed from this site: ' . implode(', ', $removed) . '.');
+        }
+
+        if ($kept !== []) {
+            $run->note('Left as they are because this site has a newer version than the release: ' . implode(', ', $kept) . '.');
         }
 
         // The migrator already in memory reads the new migration files from disk; they are plain SQL.
@@ -790,7 +800,8 @@ final class UpdateService
     }
 
     /**
-     * @return array{0: list<string>, 1: list<string>} the packages to leave out and the packages that are new to this site
+     * @return array{0: list<string>, 1: list<string>, 2: list<array{package: string, installed: string, release: string}>} the packages
+     *     removed from this site, those new to it, and those left alone because the site's copy is newer
      */
     private function planPackages(UpdatePackage $package): array
     {
@@ -798,9 +809,18 @@ final class UpdateService
         $previous = is_array($recorded['packages'] ?? null) ? array_map('strval', $recorded['packages']) : self::SHIPPED_BEFORE_RECORDING;
         $skipped = [];
         $added = [];
+        $kept = [];
 
         foreach ($package->packages as $directory) {
             if (is_dir($this->storage->root() . '/' . $directory)) {
+                // A package updated on its own can be ahead of the release; the higher version wins.
+                $installed = $this->installedPackageVersion($directory);
+                $release = $package->packageVersions[$directory] ?? null;
+
+                if ($installed !== null && $release !== null && version_compare($installed, $release, '>')) {
+                    $kept[] = ['package' => $directory, 'installed' => $installed, 'release' => $release];
+                }
+
                 continue;
             }
 
@@ -814,7 +834,15 @@ final class UpdateService
             $added[] = $directory;
         }
 
-        return [$skipped, $added];
+        return [$skipped, $added, $kept];
+    }
+
+    private function installedPackageVersion(string $directory): ?string
+    {
+        $file = $this->storage->root() . '/' . PackageVersion::headerFile($directory);
+        $source = is_file($file) ? file_get_contents($file, false, null, 0, PackageVersion::HEADER_BYTES) : false;
+
+        return $source === false ? null : PackageVersion::fromHeader($directory, $source);
     }
 
     /**
@@ -823,7 +851,7 @@ final class UpdateService
      */
     private function warmUp(): void
     {
-        foreach ([UpdateException::class, MigrationException::class, UpdateRun::class, FileSync::class, UpdateLayout::class] as $class) {
+        foreach ([UpdateException::class, MigrationException::class, UpdateRun::class, FileSync::class, UpdateLayout::class, PackageVersion::class] as $class) {
             class_exists($class);
         }
     }

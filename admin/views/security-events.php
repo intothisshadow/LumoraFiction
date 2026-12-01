@@ -70,7 +70,7 @@ $query = static function (int $number) use ($event): string {
         <tbody>
             <?php foreach ($events as $row): ?>
                 <tr>
-                    <th scope="row"><time datetime="<?= Html::e(str_replace(' ', 'T', $row['at'])) ?>"><?= Html::e($row['at']) ?></time></th>
+                    <th scope="row"><?= \LumoraFiction\Core\Time\LocalTime::element($row['at'], 'Y-m-d H:i:s') ?></th>
                     <td><?= Html::e($row['label']) ?></td>
                     <td><?= Html::e($row['ip']) ?></td>
                     <td><?= Html::e($row['detail']) ?></td>

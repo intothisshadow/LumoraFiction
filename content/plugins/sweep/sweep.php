@@ -15,7 +15,7 @@
 
 /**
  * Plugin Name: Sweep
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Ariane
  * Description: Shows what a long-running archive can clean out (old chapter versions, expired trash and links, accounts that never confirmed, unused tags and fandoms), previews it, and removes it on confirmation. Off until switched on.
  * Requires PHP: 8.3

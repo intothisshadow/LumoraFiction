@@ -98,7 +98,7 @@ $stats = [
             <dl class="lf-story-card__stats">
                 <?php foreach ($stats as $label => $value): ?>
                     <?php if ($value !== ''): ?>
-                        <div class="lf-story-card__stat"><dt><?= lf_e($label) ?>:</dt> <dd><?= lf_e($value) ?></dd></div>
+                        <div class="lf-story-card__stat"><dt><?= lf_e($label) ?>:</dt> <dd><?php lf_time($value, $label === 'Updated' ? ($story['updated_datetime'] ?? '') : ''); ?></dd></div>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </dl>

@@ -125,7 +125,7 @@ $statusClass = static fn (UserStatus $status): string => match ($status) {
                     <td><?= Html::e($person->role->label()) ?></td>
                     <td><?= PublishingPolicy::allowsWriting($person->role) ? 'Can publish' : 'Reader only' ?></td>
                     <td><span class="lf-status<?= Html::e($statusClass($person->status)) ?>"><?= Html::e(ucfirst($person->status->value)) ?></span></td>
-                    <td><time datetime="<?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($person->createdAt, 'Y-m-d')) ?>"><?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($person->createdAt, 'Y-m-d')) ?></time></td>
+                    <td><?= \LumoraFiction\Core\Time\LocalTime::element($person->createdAt, 'Y-m-d') ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

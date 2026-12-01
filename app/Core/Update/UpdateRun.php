@@ -51,6 +51,7 @@ final class UpdateRun
      * @param list<string> $skipPackages
      * @param list<string> $addedPackages
      * @param list<array{time: int, text: string, ok: bool}> $log
+     * @param list<string> $keptPackages those of the skipped packages that are left because the site's copy is newer
      */
     public function __construct(
         public readonly string $id,
@@ -71,6 +72,7 @@ final class UpdateRun
         public string $message = '',
         public int $updatedAt = 0,
         public array $log = [],
+        public array $keptPackages = [],
     ) {
     }
 
@@ -117,6 +119,7 @@ final class UpdateRun
             'message' => $this->message,
             'updated_at' => $this->updatedAt,
             'log' => $this->log,
+            'kept_packages' => $this->keptPackages,
         ];
     }
 
@@ -150,6 +153,7 @@ final class UpdateRun
             (string) ($data['message'] ?? ''),
             (int) ($data['updated_at'] ?? 0),
             array_values(array_filter((array) ($data['log'] ?? []), 'is_array')),
+            array_values(array_filter((array) ($data['kept_packages'] ?? []), 'is_string')),
         );
     }
 }

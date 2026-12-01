@@ -338,6 +338,8 @@ final class CommentPresenter
             'body_html' => self::bodyHtml($comment->body),
             'posted' => \LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'j M Y, H:i'),
             'datetime' => \LumoraFiction\Core\Time\LocalTime::format($comment->createdAt, 'c'),
+            // Empty unless the reader chose their own zone.
+            'zone' => \LumoraFiction\Core\Time\LocalTime::zoneNote($comment->createdAt),
             'edited' => $comment->wasEdited(),
             'edited_label' => 'edited',
             'pending' => $entry['pending'],

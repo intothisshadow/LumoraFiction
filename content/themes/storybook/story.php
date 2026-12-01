@@ -58,9 +58,9 @@ $groups = lf_items('term_groups');
         <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Chapters</dt><dd class="lf-story-meta__value"><?= lf_e(count($chapters)) ?></dd></div>
         <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Language</dt><dd class="lf-story-meta__value"><?php lf_field('story.language'); ?></dd></div>
         <?php if (lf_has('story.published')): ?>
-            <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Published</dt><dd class="lf-story-meta__value"><?php lf_field('story.published'); ?></dd></div>
+            <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Published</dt><dd class="lf-story-meta__value"><time datetime="<?php lf_field('story.published_datetime'); ?>"><?php lf_field('story.published'); ?></time></dd></div>
         <?php endif; ?>
-        <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Updated</dt><dd class="lf-story-meta__value"><?php lf_field('story.updated'); ?></dd></div>
+        <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Updated</dt><dd class="lf-story-meta__value"><time datetime="<?php lf_field('story.updated_datetime'); ?>"><?php lf_field('story.updated'); ?></time></dd></div>
         <?php if (lf_has('story_comments.label')): ?>
             <div class="lf-story-meta__item"><dt class="lf-story-meta__label">Comments</dt><dd class="lf-story-meta__value"><?php lf_field('story_comments.label'); ?></dd></div>
         <?php endif; ?>

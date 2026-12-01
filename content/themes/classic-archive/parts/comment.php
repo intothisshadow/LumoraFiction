@@ -35,7 +35,7 @@ $hasActions = ($comment['edit_url'] ?? '') !== '' || ($comment['report_url'] ?? 
             <?php if (($comment['is_author'] ?? false) === true): ?>
                 <span class="lf-comment__badge"><?= lf_e($comment['author_label'] ?? 'Author') ?></span>
             <?php endif; ?>
-            <time class="lf-comment__date" datetime="<?= lf_e($comment['datetime'] ?? '') ?>"><?= lf_e($comment['posted'] ?? '') ?></time>
+            <?php lf_time($comment['posted'] ?? '', $comment['datetime'] ?? '', $comment['zone'] ?? '', 'lf-comment__date'); ?>
             <?php if (($comment['edited'] ?? false) === true): ?>
                 <span class="lf-comment__edited">(<?= lf_e($comment['edited_label'] ?? 'edited') ?>)</span>
             <?php endif; ?>

@@ -293,7 +293,7 @@ $size = static fn (mixed $bytes): string => BackupListing::size($bytes);
             <tbody>
                 <?php foreach ($backups as $backup): ?>
                     <tr>
-                        <th scope="row"><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($backup['created_at'] ?? ''))) ?>"><?= Html::e((string) ($backup['created_at'] ?? '')) ?></time></th>
+                        <th scope="row"><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($backup['created_at'] ?? '')) . 'Z') ?>"><?= Html::e((string) ($backup['created_at'] ?? '')) ?></time></th>
                         <td><?= Html::e($kinds[(string) ($backup['kind'] ?? '')] ?? 'Backup') ?><?= $backup['complete'] ? '' : ' <span class="lf-badge">Not finished</span>' ?></td>
                         <td><?= Html::e((string) ($backup['app_version'] ?? '')) ?></td>
                         <td><?= $backup['complete'] ? Html::e($size(($backup['files_bytes'] ?? 0) + ($backup['db_bytes'] ?? 0))) : '' ?></td>
@@ -426,7 +426,7 @@ $size = static fn (mixed $bytes): string => BackupListing::size($bytes);
                     ?>
                     <tr>
                         <th scope="row"><?= Html::e($reached) ?></th>
-                        <td><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($entry['time'] ?? ''))) ?>"><?= Html::e((string) ($entry['time'] ?? '')) ?></time></td>
+                        <td><time datetime="<?= Html::e(str_replace(' ', 'T', (string) ($entry['time'] ?? '')) . 'Z') ?>"><?= Html::e((string) ($entry['time'] ?? '')) ?></time></td>
                         <td><span class="lf-badge lf-update-result lf-update-result--<?= Html::e($result) ?>"><?= Html::e($badges[$result] ?? $result) ?></span> <?= Html::e($sentence($entry) . $via) ?></td>
                         <td><?= Html::e((string) ($entry['message'] ?? '')) ?></td>
                     </tr>

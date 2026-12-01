@@ -27,7 +27,7 @@ $states = ['draft' => 'Draft', 'pending' => 'Waiting for approval', 'published' 
 $stateClass = ['draft' => '', 'pending' => ' lf-status--warning', 'published' => ' lf-status--ok'];
 ?>
 <p class="lf-lead">
-    Imported <?= Html::e(\LumoraFiction\Core\Time\LocalTime::format($report['createdAt'], 'Y-m-d H:i')) ?>:
+    Imported <?= \LumoraFiction\Core\Time\LocalTime::element($report['createdAt'], 'Y-m-d H:i') ?>:
     <?= (int) $report['imported'] ?> <?= (int) $report['imported'] === 1 ? 'story' : 'stories' ?> made<?= $report['undone'] ? ', and then undone' : '' ?><?= $report['state'] === 'cancelled' ? ', and then stopped before the rest were written' : '' ?>.
 </p>
 

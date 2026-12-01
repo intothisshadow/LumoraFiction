@@ -377,7 +377,7 @@ final class AppearanceController extends AdminController
         try {
             $done = $this->manager->updateFromGitHub($slug, false, $user, $request->ip());
             $text = '"' . $done['name'] . '" was changed from version ' . $done['from'] . ' to ' . $done['to'] . '. Its saved options were kept.';
-            $this->flash->add('success', $done['bundled'] ? $text . ' It comes with Lumora Fiction, so updating the whole site may put the bundled copy back.' : $text);
+            $this->flash->add('success', $done['bundled'] ? $text . ' It comes with Lumora Fiction: updating the whole site keeps this copy only while its version is higher than the one that release ships.' : $text);
         } catch (ThemeInstallException $exception) {
             $this->flash->add('error', $exception->getMessage() . ' The theme was left as it was.');
         }
