@@ -1335,7 +1335,9 @@ body {
     border-color: var(--lf-danger-border);
 }
 
+/* No display value outside this block and the narrow-screen one below, or it would undo the hiding there. */
 .lf-story-card__cover {
+    display: block;
     flex: 1 0 100%;
     margin-top: 0.3rem;
 }
@@ -1478,10 +1480,6 @@ a.lf-tag__link:hover {
     background: var(--lf-surface);
     border: 1px solid var(--lf-border);
     border-radius: var(--lf-radius);
-}
-
-.lf-story-card__cover {
-    display: block;
 }
 
 .lf-story-card__body {

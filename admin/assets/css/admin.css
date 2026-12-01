@@ -370,6 +370,11 @@ select:focus-visible,
     border-radius: 0.5rem;
 }
 
+/* A fieldset is otherwise never narrower than its widest content, which stretches the page on a phone. */
+fieldset.lf-card {
+    min-width: 0;
+}
+
 fieldset.lf-card legend {
     padding: 0 0.4rem;
     font-weight: bold;
@@ -2021,14 +2026,22 @@ pre.lf-release-notes {
         width: auto;
     }
 
+    /* Positioned, so the screen-reader text inside is clipped with the table instead of widening the page. */
     .lf-table--selectable,
+    .lf-table--labels,
     .lf-chapter-table,
     .lf-backups,
     .lf-update-history,
     .lf-update-system__table,
     .lf-update-checks {
         display: block;
+        position: relative;
         overflow-x: auto;
+    }
+
+    .lf-table--labels input[type="text"] {
+        width: 100%;
+        min-width: 6rem;
     }
 
     .lf-bare {

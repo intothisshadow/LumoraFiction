@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Phone layout fixes. In the **Classic Archive** theme, story lists again leave out cover pictures on a narrow screen instead of showing each one across the whole width. In the admin, **Awaiting approval** and **Classification** no longer stretch wider than a phone screen.
+
 ## [1.6.0] — 2026-12-01
 
 - Dummy Content makes series, collections and kudos. The bundled development plugin has three new counts, all 0 by default: **Series** (generated authors' own stories, mostly two to six parts, some with a draft to check what readers see), **Collections** (open, closed, private and empty ones, with stories accepted and waiting for approval) and **Kudos** (from generated users and guests, with a few stories taking none). A kind switched off in the site's settings is skipped. **Remove dummy content** takes them away with anything pointing at a generated story or account, including comments on generated news posts, and never deletes a real person's series or collection.
