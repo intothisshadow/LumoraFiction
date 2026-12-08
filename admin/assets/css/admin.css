@@ -360,6 +360,31 @@ select:focus-visible,
     margin-top: 0.75rem;
 }
 
+/* Reminders under the menu. The warning tokens switch for dark mode, and the bar at the edge keeps it a notice when colours are forced. */
+.lf-sidebar-notices {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lf-sidebar-notice {
+    margin: 0 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid currentColor;
+    border-left-width: 0.3rem;
+    border-radius: 0.35rem;
+    background: var(--warning-bg);
+    color: var(--warning);
+    font-size: 0.85rem;
+    line-height: 1.35;
+}
+
+.lf-sidebar-notice a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
+
 /* Cards, text, messages */
 
 .lf-card {
@@ -1992,6 +2017,10 @@ pre.lf-release-notes {
 
     .lf-menu-all {
         display: none;
+    }
+
+    .lf-sidebar-notices {
+        margin-top: 0.5rem;
     }
 
     .lf-menu {

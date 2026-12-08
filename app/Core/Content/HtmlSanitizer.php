@@ -76,6 +76,11 @@ final class HtmlSanitizer
     ) {
     }
 
+    /**
+     * Keeps only allowlisted tags and attributes and safe link schemes; quotes in text survive.
+     *
+     * @psalm-taint-escape html
+     */
     public function clean(string $html): string
     {
         if (trim($html) === '') {
@@ -433,6 +438,10 @@ final class HtmlSanitizer
 
     /**
      * Fixes invalid block-inside-paragraph nesting without touching tags or attributes.
+     *
+     * Not a sanitiser: what comes out is as safe as what went in, which taint analysis follows per call.
+     *
+     * @psalm-taint-specialize
      */
     public function repairNesting(string $html): string
     {
@@ -460,6 +469,11 @@ final class HtmlSanitizer
         return $this->innerHtml($root, $dom);
     }
 
+    /**
+     * Shared by clean() and repairNesting(), so taint analysis follows each call on its own.
+     *
+     * @psalm-taint-specialize
+     */
     private function innerHtml(DOMElement $root, DOMDocument $dom): string
     {
         $output = '';

@@ -30,7 +30,7 @@ use LumoraFiction\Helpers\Html;
 /** @var list<array{value: string, views: int}> $devices */
 /** @var list<array{value: string, views: int}> $countries */
 /** @var bool $tracking */
-/** @var array{ranges: int, importedAt: int|null, stale: bool, pending: array{offset: int, imported: int, started: int}|null, incoming: list<array{id: string, label: string}>, incomingFolder: string, autoAdvance: bool} $geo */
+/** @var array{ranges: int, importedAt: int|null, stale: bool, pending: array{offset: int, imported: int, started: int}|null, incoming: list<array{id: string, label: string}>, incomingFolder: string, autoAdvance: bool, discovery: array{looked: list<string>, found: list<array{path: string, name: string, size: string, date: string}>}|null, pathValue: string} $geo */
 /** @var string $systemInformationUrl */
 /** @var string $scriptUrl */
 /** @var string $token */
@@ -174,11 +174,46 @@ $lists = [
             </ul>
         <?php endif; ?>
 
+        <div id="vs-discover">
+            <form method="post" action="<?= Html::e($actions['discover']) ?>" class="lf-form">
+                <input type="hidden" name="csrf_token" value="<?= Html::e($token) ?>">
+                <p class="lf-hint">Uploaded the ZIP somewhere else by FTP? <strong>Discover</strong> looks for files named <code>GeoLite2….zip</code> in your site's folder, the folder holding it, and the folders beside your site, and puts the one you choose in the path box below. Nothing is imported until you press the import button.</p>
+                <p><button type="submit" class="lf-button lf-button--secondary">Discover GeoLite2 download</button></p>
+            </form>
+
+            <?php if ($geo['discovery'] !== null): ?>
+                <?php if ($geo['discovery']['found'] === []): ?>
+                    <div class="lf-notice lf-notice--info" role="status">
+                        <p>No file named <code>GeoLite2….zip</code> was found. These folders were searched:</p>
+                        <ul>
+                            <?php foreach ($geo['discovery']['looked'] as $folder): ?>
+                                <li><code><?= Html::e($folder) ?></code></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php else: ?>
+                    <p id="vs-found-label">Found <?= count($geo['discovery']['found']) ?> <?= count($geo['discovery']['found']) === 1 ? 'file' : 'files' ?>:</p>
+                    <ul aria-labelledby="vs-found-label">
+                        <?php foreach ($geo['discovery']['found'] as $file): ?>
+                            <li>
+                                <form method="post" action="<?= Html::e($actions['discover']) ?>" class="lf-inline-form">
+                                    <input type="hidden" name="csrf_token" value="<?= Html::e($token) ?>">
+                                    <input type="hidden" name="pick" value="<?= Html::e($file['path']) ?>">
+                                    <code><?= Html::e($file['path']) ?></code> (<?= Html::e($file['size']) ?><?= $file['date'] === '' ? '' : ', ' . Html::e($file['date']) ?>)
+                                    <button type="submit" class="lf-button lf-button--secondary">Use this file<span class="lf-visually-hidden"> <?= Html::e($file['name']) ?></span></button>
+                                </form>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
         <form method="post" action="<?= Html::e($actions['path']) ?>" class="lf-form">
             <input type="hidden" name="csrf_token" value="<?= Html::e($token) ?>">
             <div class="lf-field">
                 <label for="geo_path">Or the full path of a file or folder elsewhere on the server</label>
-                <input type="text" id="geo_path" name="path" autocomplete="off" spellcheck="false" aria-describedby="geo_path_hint">
+                <input type="text" id="geo_path" name="path" value="<?= Html::e($geo['pathValue']) ?>" autocomplete="off" spellcheck="false" aria-describedby="geo_path_hint"<?= $geo['pathValue'] !== '' ? ' autofocus' : '' ?>>
                 <p class="lf-hint" id="geo_path_hint">A <code>.zip</code> file, or a folder holding the two CSV files, for example <code>/home/you/GeoLite2-Country-CSV.zip</code>. A shortcut (symbolic link) is refused, and so is anything PHP is not allowed to read.</p>
             </div>
             <p><button type="submit" class="lf-button lf-button--secondary">Import from this path</button></p>

@@ -180,7 +180,7 @@ final class Installer
     {
         try {
             foreach ($probe->tablesWithPrefix($database) as $table) {
-                $database->pdo()->exec('DROP TABLE IF EXISTS `' . str_replace('`', '``', $table) . '`');
+                $database->pdo()->exec('DROP TABLE IF EXISTS ' . Database::quoteIdentifier($table));
             }
 
             // Only a config file this attempt wrote is removed, never one that appeared some other way.

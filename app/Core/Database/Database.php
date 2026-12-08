@@ -34,13 +34,38 @@ final class Database
     // \z, not $: $ also matches before a trailing newline, which would let one into a table name.
     private const PREFIX_PATTERN = '/^[A-Za-z][A-Za-z0-9_]{1,29}\z/';
 
+    private readonly string $tablePrefix;
+
     private function __construct(
         private readonly PDO $pdo,
-        private readonly string $tablePrefix,
+        string $tablePrefix,
     ) {
-        if (!self::isValidPrefix($tablePrefix)) {
+        $this->tablePrefix = self::checkedPrefix($tablePrefix);
+    }
+
+    /**
+     * The prefix is spliced into every statement, so only a value the pattern accepts is kept.
+     *
+     * @psalm-taint-escape sql
+     */
+    private static function checkedPrefix(string $prefix): string
+    {
+        if (!self::isValidPrefix($prefix)) {
             throw new InvalidArgumentException('The table prefix must start with a letter and contain only letters, numbers, and underscores (2 to 30 characters).');
         }
+
+        return $prefix;
+    }
+
+    /**
+     * A table or column name quoted for MySQL, for the few statements that name one read from the server itself
+     * (SHOW TABLES, SHOW KEYS). Doubling the backtick is the server's own escape inside a quoted identifier.
+     *
+     * @psalm-taint-escape sql
+     */
+    public static function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
     }
 
     /**
@@ -123,6 +148,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params result
      */
     public function query(string $sql, array $params = []): PDOStatement
     {
@@ -134,6 +161,8 @@ final class Database
 
     /**
      * Runs a statement that takes no parameters, such as schema changes from a migration.
+     *
+     * @psalm-taint-sink sql $sql
      */
     public function run(string $sql): void
     {
@@ -143,6 +172,8 @@ final class Database
     /**
      * @param array<string, mixed> $params
      * @return array<int, array<string, mixed>>
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params rows
      */
     public function fetchAll(string $sql, array $params = []): array
     {
@@ -152,6 +183,8 @@ final class Database
     /**
      * @param array<string, mixed> $params
      * @return array<string, mixed>|null
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params result
      */
     public function fetchOne(string $sql, array $params = []): ?array
     {
@@ -162,6 +195,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params value
      */
     public function fetchColumn(string $sql, array $params = []): mixed
     {
@@ -172,6 +207,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params none
      */
     public function execute(string $sql, array $params = []): int
     {
@@ -180,6 +217,8 @@ final class Database
 
     /**
      * @param array<string, mixed> $params
+     * @psalm-taint-sink sql $sql
+     * @psalm-database-query $sql $params none
      */
     public function insertGetId(string $sql, array $params = []): string
     {

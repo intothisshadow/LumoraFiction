@@ -50,6 +50,17 @@ final class GeoIp
     /** The id of the drop-folder entry that stands for the two CSV files. */
     private const CSV_PAIR = 'csv-files';
 
+    /** What MaxMind's download is called, and the only name a search matches. */
+    private const ZIP_PATTERN = '/^GeoLite2[A-Za-z0-9._-]*\.zip\z/i';
+
+    /** Folders beside the site looked into, so a host with thousands of accounts side by side is not walked. */
+    public const DISCOVER_FOLDERS = 50;
+
+    /** Names read from any one folder. */
+    public const DISCOVER_ENTRIES = 2000;
+
+    public const DISCOVER_RESULTS = 20;
+
     private readonly string $rangesFile;
 
     private readonly string $importDir;
@@ -229,7 +240,7 @@ final class GeoIp
         $found = [];
 
         foreach ($names as $name) {
-            if (preg_match('/^GeoLite2[A-Za-z0-9._-]*\.zip\z/i', $name) === 1 && $this->plainFile($this->incomingDir . '/' . $name)) {
+            if (preg_match(self::ZIP_PATTERN, $name) === 1 && $this->plainFile($this->incomingDir . '/' . $name)) {
                 $found[] = ['id' => $name, 'label' => $name . ' (' . $this->size($this->incomingDir . '/' . $name) . ')'];
             }
         }
@@ -321,6 +332,96 @@ final class GeoIp
         }
 
         $this->stageZip($real);
+    }
+
+    /**
+     * Looks for MaxMind's ZIP where a file uploaded by FTP usually lands: the site's own folder, the folder holding it,
+     * and one level into the folders beside the site. Only reads names; nothing is opened or imported, the chosen path
+     * still goes through stageFromPath(). Links are never followed and a folder PHP may not read is passed over quietly.
+     *
+     * @return array{looked: list<string>, found: list<array{path: string, name: string, size: string, date: string}>}
+     */
+    public function discover(string $siteRoot): array
+    {
+        $own = $this->insideOpenBasedir($siteRoot) ? realpath($siteRoot) : false;
+
+        if ($own === false || !is_dir($own)) {
+            return ['looked' => [], 'found' => []];
+        }
+
+        $folders = [$own];
+        $parent = dirname($own);
+
+        if ($parent !== $own && $this->listable($parent)) {
+            $folders[] = $parent;
+            $siblings = 0;
+
+            foreach ($this->names($parent) as $name) {
+                $path = $parent . DIRECTORY_SEPARATOR . $name;
+
+                if ($name === basename($own) || !$this->listable($path)) {
+                    continue;
+                }
+
+                $folders[] = $path;
+
+                if (++$siblings === self::DISCOVER_FOLDERS) {
+                    break;
+                }
+            }
+        }
+
+        $found = [];
+
+        foreach ($folders as $folder) {
+            foreach ($this->names($folder) as $name) {
+                $path = $folder . DIRECTORY_SEPARATOR . $name;
+
+                if (preg_match(self::ZIP_PATTERN, $name) !== 1 || !$this->plainFile($path)) {
+                    continue;
+                }
+
+                $modified = filemtime($path);
+                $found[] = ['path' => $path, 'name' => $name, 'size' => $this->size($path), 'date' => $modified === false ? '' : date('Y-m-d', $modified)];
+
+                if (count($found) === self::DISCOVER_RESULTS) {
+                    break 2;
+                }
+            }
+        }
+
+        return ['looked' => $folders, 'found' => $found];
+    }
+
+    /** A real folder PHP may list, checked in an order that never makes PHP warn about open_basedir. */
+    private function listable(string $path): bool
+    {
+        return $this->insideOpenBasedir($path) && !is_link($path) && is_dir($path) && is_readable($path);
+    }
+
+    /**
+     * @return list<string> up to DISCOVER_ENTRIES names, sorted, without the dot entries
+     */
+    private function names(string $folder): array
+    {
+        $handle = opendir($folder);
+
+        if ($handle === false) {
+            return [];
+        }
+
+        $names = [];
+
+        while (count($names) < self::DISCOVER_ENTRIES && ($name = readdir($handle)) !== false) {
+            if ($name !== '.' && $name !== '..') {
+                $names[] = $name;
+            }
+        }
+
+        closedir($handle);
+        sort($names, SORT_STRING);
+
+        return $names;
     }
 
     /**

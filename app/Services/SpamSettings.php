@@ -158,7 +158,7 @@ final class SpamSettings
         $key = trim((string) ($input['akismet_key'] ?? ''));
         $values['akismet_key'] = $key;
 
-        if ($key !== '' && preg_match('/^[A-Za-z0-9]{6,64}\z/', $key) !== 1) {
+        if ($key !== '' && preg_match(AkismetClient::KEY_PATTERN, $key) !== 1) {
             $errors['akismet_key'] = 'An Akismet key is letters and numbers only.';
         } elseif ($values['akismet_enabled'] === true && $key === '') {
             $errors['akismet_key'] = 'Enter your Akismet key to turn Akismet on.';

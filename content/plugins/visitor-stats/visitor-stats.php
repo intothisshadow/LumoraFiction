@@ -80,6 +80,15 @@ add_filter('admin_alerts', static function (array $alerts) use ($kernel, $tracke
     return $alerts;
 });
 
+// The same reminder, short, beside the menu on every admin screen; core shows it to Administrators only.
+add_filter('admin_sidebar_notices', static function (array $notices) use ($kernel, $tracker): array {
+    if ($tracker->enabled() && (new GeoIp($kernel->root . '/storage/visitor-stats'))->isStale()) {
+        $notices[] = ['key' => 'visitor-stats.geo-stale', 'message' => 'Country data is out of date', 'path' => Screen::PATH, 'anchor' => 'vs-country-data'];
+    }
+
+    return $notices;
+});
+
 add_filter('admin_dashboard_cards', static function (array $cards, \LumoraFiction\Models\User $user) use ($panels): array {
     $card = $panels->dashboardCard($user);
 
@@ -116,6 +125,7 @@ add_action('routes_register', static function (\LumoraFiction\Core\Http\Router $
         $panels,
         $kernel->audit,
         (string) (require $kernel->root . '/version.php')['version'],
+        $kernel->root,
     );
     $base = '/admin/' . Screen::PATH;
 
@@ -123,6 +133,7 @@ add_action('routes_register', static function (\LumoraFiction\Core\Http\Router $
     $router->post($base . '/settings', $screen->saveSettings(...));
     $router->post($base . '/geo/incoming', $screen->importIncoming(...));
     $router->post($base . '/geo/path', $screen->importPath(...));
+    $router->post($base . '/geo/discover', $screen->discover(...));
     $router->post($base . '/geo/upload', $screen->upload(...));
     $router->post($base . '/geo/continue', $screen->continueImport(...));
     $router->post($base . '/geo/cancel', $screen->cancelImport(...));

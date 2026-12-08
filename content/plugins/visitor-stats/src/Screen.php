@@ -52,6 +52,7 @@ final class Screen extends AdminController
         private readonly Panels $panels,
         private readonly AuditLogService $audit,
         private readonly string $assetVersion = '',
+        private readonly string $siteRoot = '',
     ) {
         parent::__construct($auth, $view, $flash);
     }
@@ -148,6 +149,32 @@ final class Screen extends AdminController
 
             return 'The file is ready. The import starts now.';
         });
+    }
+
+    /**
+     * Searches near the site for MaxMind's ZIP and shows what it found; with a picked file, fills the path box with it.
+     * The picked value is only used if this search finds it again, and nothing is imported here.
+     *
+     * @param array<string, string> $params
+     */
+    public function discover(array $params, Request $request): Response
+    {
+        $user = $this->guard($request, Capability::ManageSite, self::PATH);
+
+        if ($user instanceof Response) {
+            return $user;
+        }
+
+        if (!$this->validToken($request, self::TOKEN)) {
+            $this->flash->add('error', 'Your session expired, so nothing was searched. Please try again.');
+
+            return Response::redirect(AdminUrl::to(self::PATH), 303);
+        }
+
+        $discovery = $this->geo->discover($this->siteRoot);
+        $pick = (string) $request->input('pick');
+
+        return $this->page($request, $user, self::RANGES[0], $discovery, in_array($pick, array_column($discovery['found'], 'path'), true) ? $pick : '');
     }
 
     /**
@@ -276,7 +303,10 @@ final class Screen extends AdminController
         return Response::redirect(AdminUrl::to(self::PATH), 303);
     }
 
-    private function page(Request $request, User $user, int $range): Response
+    /**
+     * @param array{looked: list<string>, found: list<array{path: string, name: string, size: string, date: string}>}|null $discovery null until a search is asked for
+     */
+    private function page(Request $request, User $user, int $range, ?array $discovery = null, string $pathValue = ''): Response
     {
         $this->geo->prepareIncoming();
         $messages = $this->flash->pull($request->cookies);
@@ -324,6 +354,8 @@ final class Screen extends AdminController
                 'incomingFolder' => 'storage/visitor-stats/incoming/',
                 // A message about a problem waits to be read, and going on by itself would only repeat it.
                 'autoAdvance' => !in_array('error', array_column($messages, 'type'), true),
+                'discovery' => $discovery,
+                'pathValue' => $pathValue,
             ],
             'systemInformationUrl' => AdminUrl::to('maintenance/system-information'),
             'scriptUrl' => AdminUrl::asset('js/update-run.js', $this->assetVersion),
@@ -332,6 +364,8 @@ final class Screen extends AdminController
                 'settings' => AdminUrl::to(self::PATH . '/settings'),
                 'incoming' => AdminUrl::to(self::PATH . '/geo/incoming'),
                 'path' => AdminUrl::to(self::PATH . '/geo/path'),
+                // The fragment brings the browser back to the search results, since the answer is a whole page.
+                'discover' => AdminUrl::to(self::PATH . '/geo/discover') . '#vs-discover',
                 'upload' => AdminUrl::to(self::PATH . '/geo/upload'),
                 'continue' => AdminUrl::to(self::PATH . '/geo/continue'),
                 'cancel' => AdminUrl::to(self::PATH . '/geo/cancel'),

@@ -31,7 +31,10 @@ use LumoraFiction\Helpers\Html;
 final class ThemeContext
 {
     /** A path on this site: one slash, then anything that is not a second slash, a backslash or markup. */
-    private const SAME_SITE = '#^/(?![/\\\\])[^\s"\'<>\\\\]*\z#';
+    /** A theme's optional phone and tablet rules, at one fixed place so nothing scans the theme's folder. */
+    public const RESPONSIVE_CSS = 'assets/css/responsive.css';
+
+    private const SAME_SITE ='#^/(?![/\\\\])[^\s"\'<>\\\\]*\z#';
 
     private static ?self $current = null;
 
@@ -252,6 +255,12 @@ final class ThemeContext
             : $this->themeUrl('style.css') . '?v=' . rawurlencode($this->theme->version);
 
         echo '<link rel="stylesheet" href="', Html::e($stylesheet), '">', "\n";
+
+        // Straight after style.css and before anything queued or the Theme Options sheet, so its rules still win
+        // over the theme's own on equal specificity and lose to an administrator's choices, as when they lived in style.css.
+        if (!$this->theme->builtIn && is_file($this->theme->path . '/' . self::RESPONSIVE_CSS)) {
+            echo '<link rel="stylesheet" href="', Html::e($this->themeUrl(self::RESPONSIVE_CSS) . '?v=' . rawurlencode($this->theme->version)), '">', "\n";
+        }
 
         foreach ($this->queued('lf_styles') as $item) {
             echo '<link rel="stylesheet" href="', Html::e($item), '">', "\n";

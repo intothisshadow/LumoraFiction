@@ -23,7 +23,25 @@ namespace LumoraFiction\Core\Theme;
  */
 final readonly class SafeHtml
 {
-    public function __construct(public string $html)
+    public string $html;
+
+    /**
+     * For taint analysis the way in is an HTML sink, so whatever is wrapped must already be sanitised or escaped, and
+     * what comes out is trusted. Sanitised markup keeps its own quoted attributes, which is why quotes are not checked.
+     *
+     * @psalm-taint-sink html $html
+     */
+    public function __construct(string $html)
     {
+        $this->html = self::trusted($html);
+    }
+
+    /**
+     * @psalm-taint-escape html
+     * @psalm-taint-escape has_quotes
+     */
+    private static function trusted(string $html): string
+    {
+        return $html;
     }
 }

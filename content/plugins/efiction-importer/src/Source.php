@@ -164,6 +164,8 @@ final class Source
      * @param array<string, int|string> $params
      * @return list<array<string, mixed>>
      * @throws SourceException
+     * @psalm-taint-sink sql $sql
+     * @psalm-taint-source input
      */
     public function select(string $sql, array $params = []): array
     {
@@ -188,6 +190,7 @@ final class Source
 
     /**
      * @param array<string, int|string> $params
+     * @psalm-taint-sink sql $sql
      */
     public function value(string $sql, array $params = []): mixed
     {

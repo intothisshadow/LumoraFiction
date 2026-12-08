@@ -18,7 +18,7 @@ declare(strict_types=1);
 // A plain blocking script in the head, because it must run before the page is drawn to avoid a flash of the wrong colours.
 add_action('lf_head', static function (): void {
     echo '<script src="';
-    lf_theme_url('js/reader.js');
+    lf_theme_url('assets/js/reader.js');
     echo '"></script>', "\n";
 });
 

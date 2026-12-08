@@ -30,6 +30,9 @@ final class AkismetClient
 {
     private const HOST = 'rest.akismet.com';
 
+    /** The shape of a key Akismet issues; also the rule the spam settings apply when one is saved. */
+    public const KEY_PATTERN = '/^[A-Za-z0-9]{6,64}\z/';
+
     private const USER_AGENT = 'LumoraFiction/1.0 | Akismet/1.0';
 
     private const TIMEOUT_SECONDS = 8;
@@ -67,6 +70,12 @@ final class AkismetClient
      */
     public function isSpamSignup(string $key, string $displayName, string $email, string $ipAddress, string $userAgent): ?bool
     {
+        $url = self::commentCheckUrl($key);
+
+        if ($url === null) {
+            return null;
+        }
+
         $fields = array_filter([
             'blog' => $this->siteUrl,
             'user_ip' => $ipAddress,
@@ -76,7 +85,7 @@ final class AkismetClient
             'comment_author_email' => $email,
         ], static fn (string $value): bool => $value !== '');
 
-        $body = $this->send('https://' . $key . '.' . self::HOST . '/1.1/comment-check', $fields);
+        $body = $this->send($url, $fields);
 
         return match ($body === null ? null : trim($body)) {
             'true' => true,
@@ -90,6 +99,12 @@ final class AkismetClient
      */
     public function isSpamComment(string $key, string $content, string $displayName, string $ipAddress, string $userAgent): ?bool
     {
+        $url = self::commentCheckUrl($key);
+
+        if ($url === null) {
+            return null;
+        }
+
         $fields = array_filter([
             'blog' => $this->siteUrl,
             'user_ip' => $ipAddress,
@@ -99,13 +114,25 @@ final class AkismetClient
             'comment_content' => mb_substr($content, 0, 5000),
         ], static fn (string $value): bool => $value !== '');
 
-        $body = $this->send('https://' . $key . '.' . self::HOST . '/1.1/comment-check', $fields);
+        $body = $this->send($url, $fields);
 
         return match ($body === null ? null : trim($body)) {
             'true' => true,
             'false' => false,
             default => null,
         };
+    }
+
+    /**
+     * The key becomes part of the host name, so it is checked here as well as when it is saved: a stray "/" or "@"
+     * would send visitors' details to another server. A bad key reads as "could not ask", which never blocks anyone.
+     *
+     * @psalm-taint-escape ssrf
+     * @psalm-taint-escape file
+     */
+    private static function commentCheckUrl(string $key): ?string
+    {
+        return preg_match(self::KEY_PATTERN, $key) === 1 ? 'https://' . $key . '.' . self::HOST . '/1.1/comment-check' : null;
     }
 
     /**

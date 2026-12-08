@@ -1389,7 +1389,7 @@ final class ImportService
      */
     private function runRow(User $user, string $runToken): ?array
     {
-        if (preg_match('/^[a-f0-9]{32}\z/', $runToken) !== 1) {
+        if (!self::isToken($runToken)) {
             return null;
         }
 
@@ -1432,14 +1432,29 @@ final class ImportService
         return (string) json_encode($report, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
     }
 
+    /**
+     * Every plan file is named by a token this service made, so anything else is refused before it can become a path.
+     *
+     * @psalm-taint-escape file
+     * @psalm-taint-escape ssrf
+     */
     private function planPath(string $token): string
     {
+        if (!self::isToken($token)) {
+            throw new ImportException('That import is not available.');
+        }
+
         return rtrim($this->workDirectory, '/') . '/' . $token . '.json';
+    }
+
+    private static function isToken(string $token): bool
+    {
+        return preg_match('/^[a-f0-9]{32}\z/', $token) === 1;
     }
 
     private function forget(string $token): void
     {
-        if (is_file($this->planPath($token))) {
+        if (self::isToken($token) && is_file($this->planPath($token))) {
             unlink($this->planPath($token));
         }
     }
@@ -1456,7 +1471,7 @@ final class ImportService
      */
     private function loadPlan(User $user, string $token, bool $running = false): ?array
     {
-        if (preg_match('/^[a-f0-9]{32}\z/', $token) !== 1 || !is_file($this->planPath($token))) {
+        if (!self::isToken($token) || !is_file($this->planPath($token))) {
             return null;
         }
 

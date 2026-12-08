@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Security hardening. The Akismet key is checked again (letters and numbers only) before it becomes part of the address a spam check is sent to, so a key that was somehow stored with other characters can never send visitors' details to another server; such a check counts as "could not ask" and blocks no one. The story import checks the name of its working file before every use, not only when an import is opened. The table-name quoting used by backups and by the installer's clean-up is now one shared routine. Nothing changes for a correctly set up site.
+
+- Themes keep their phone and tablet rules in one file. Each bundled theme (Storybook, Classic Archive, Rosewine and Lavender Mist) now has `assets/css/responsive.css` holding every rule that depends on the screen width, moved out of `style.css` unchanged and in the same order, so nothing looks different. Its scripts moved from `js/` to `assets/js/`, and Classic Archive's header pictures from `images/` to `assets/images/`; updating removes the old folders. Themes: core links an optional `assets/css/responsive.css` straight after `style.css` and before queued sheets and the Theme Options sheet, and a theme without one works as before.
+
+- Visitor Stats: **Discover GeoLite2 download**. Under **Country data**, the button looks for MaxMind's ZIP (a file whose name starts with `GeoLite2` and ends in `.zip`) in the site's folder, the folder holding it and the folders directly beside the site, and lists each with its size and date; **Use this file** puts its path in the path box, and nothing is imported until you press **Import from this path**. Finding nothing lists the folders searched. It never follows a shortcut (symbolic link), stays inside the folders PHP may read, reads a bounded number of folders and names, and is for Administrators only.
+
+- Visitor Stats: a reminder beside the admin menu when the country data is old. While counting is on and the imported country data is more than six months old, every admin screen shows **Country data is out of date** under the menu, linking to **Country data** on the Visitor stats screen. Only Administrators see it, and a fresh import removes it; the alert on **Alerts** is unchanged. Developers: the new `admin_sidebar_notices` filter adds such a reminder.
+
 - Phone layout fixes. In the **Classic Archive** theme, story lists again leave out cover pictures on a narrow screen instead of showing each one across the whole width. In the admin, **Awaiting approval** and **Classification** no longer stretch wider than a phone screen.
 
 ## [1.6.0] — 2026-12-01

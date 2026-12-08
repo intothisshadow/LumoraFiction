@@ -139,6 +139,7 @@ use LumoraFiction\Core\Admin\AdminView;
 use LumoraFiction\Core\Admin\BackupListing;
 use LumoraFiction\Core\Admin\CoreAlerts;
 use LumoraFiction\Core\Admin\ContentEditor;
+use LumoraFiction\Core\Admin\SidebarNotices;
 use LumoraFiction\Core\Database\Database;
 use LumoraFiction\Core\Errors\ErrorHandler;
 use LumoraFiction\Core\Hooks\HookManager;
@@ -825,6 +826,7 @@ final class Kernel
             static fn (User $user): array => $maintenanceNotice->forUser($user),
             static fn (User $user): int => $kernel->comments?->queueCount($user) ?? 0,
             static fn (User $user): bool => $user->can(Capability::ManageSite) && $kernel->updateChecker?->status() === UpdateChecker::STATUS_AVAILABLE,
+            new SidebarNotices($kernel->hooks),
         );
         $kernel->admin = $view;
 

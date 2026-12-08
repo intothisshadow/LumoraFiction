@@ -31,6 +31,7 @@ use LumoraFiction\Models\User;
 /** @var int|null $alertCount alerts needing attention; null for anyone who may not see alerts */
 /** @var int|null $notificationCount unread notifications; null for anyone who has no inbox */
 /** @var list<array{cause: string, message: string, link_label: string, url: string}> $maintenanceNotices why visitors are being turned away, empty when they are not */
+/** @var list<array{key: string, message: string, url: string}> $sidebarNotices short reminders under the menu, for Administrators only */
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -99,6 +100,13 @@ use LumoraFiction\Models\User;
                 <?php endforeach; ?>
             </ul>
             <?php $menuEdge = 'bottom'; require __DIR__ . '/menu-all-toggle.php'; ?>
+            <?php if ($sidebarNotices !== []): ?>
+                <ul class="lf-sidebar-notices" aria-label="Reminders">
+                    <?php foreach ($sidebarNotices as $notice): ?>
+                        <li class="lf-sidebar-notice" data-lf-notice="<?= Html::e($notice['key']) ?>"><a href="<?= Html::e($notice['url']) ?>"><?= Html::e($notice['message']) ?></a></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
         </nav>
         <script src="<?= Html::e(AdminUrl::asset('js/admin-menu.js', $assetVersion)) ?>"></script>
 

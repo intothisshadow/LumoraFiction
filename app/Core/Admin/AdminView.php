@@ -40,7 +40,16 @@ final class AdminView
         private readonly ?Closure $maintenanceNotices = null,
         private readonly ?Closure $commentCount = null,
         private readonly ?Closure $updateAvailable = null,
+        private readonly ?SidebarNotices $sidebarNotices = null,
     ) {
+    }
+
+    /**
+     * @return list<array{key: string, message: string, url: string}>
+     */
+    private function sidebarNoticesFor(User $user): array
+    {
+        return $this->sidebarNotices?->forUser($user) ?? [];
     }
 
     /**
@@ -111,6 +120,7 @@ final class AdminView
             'alertCount' => $alerts,
             'notificationCount' => $this->notificationCountFor($user),
             'maintenanceNotices' => $this->maintenanceNoticesFor($user),
+            'sidebarNotices' => $this->sidebarNoticesFor($user),
             'assetVersion' => $this->version,
         ]), $status);
     }
@@ -137,6 +147,7 @@ final class AdminView
             'alertCount' => $alerts,
             'notificationCount' => $this->notificationCountFor($user),
             'maintenanceNotices' => $this->maintenanceNoticesFor($user),
+            'sidebarNotices' => $this->sidebarNoticesFor($user),
             'assetVersion' => $this->version,
         ]), $status);
     }

@@ -115,6 +115,7 @@ Lower priorities run first, and callbacks with the same priority run in the orde
 | `admin_dashboard_cards` | `list<array{title: string, html: string}>`, plus the `User` | Add a card to the dashboard, after the core ones. `title` is escaped; `html` is printed as it is, so escape everything in it. Decide from the `User` whether to add a card at all, because the dashboard is open to every signed-in staff member and writer. An entry without a string `title` and `html` is dropped. |
 | `admin_story_panels` | `list<array{title: string, html: string}>`, plus the `Story` and the `User` | Add a panel to a story's edit screen, below the chapters. It is asked only for a story the person may already manage, but a plugin that shows private numbers should still check the person's relationship to the story. `title` is escaped; `html` is printed as it is. |
 | `admin_alerts` | `list<array{key, severity, message, detail?, path?}>`, plus the `Request` | Add an alert to the Administrators' **Alerts** screen, the dashboard and the header count. See "Site alerts". |
+| `admin_sidebar_notices` | `list<array{key, message, path?, anchor?}>`, plus the `User` | Add a short reminder under the admin menu on every screen, for Administrators only. See "Sidebar reminders" under "Site alerts". |
 | `admin_dashboard_notices` | `list<array{variant: string, message: string}>`, plus the `Request` | The older way to add a notice to the administrator's dashboard; it keeps working, and each notice also shows on the Alerts screen (`error` as critical, `warning`, `info` and `success` as a plain notice). `variant` is `error`, `warning`, `info` or `success`; the message is plain text and is escaped. New code should use `admin_alerts`. |
 
 ```php
@@ -397,6 +398,24 @@ $kernel->alerts->clear('my-plugin.sync-failed');
 - Stored alerts older than 30 days are removed, and no more than 200 are kept.
 - A critical stored alert is also emailed to the oldest active Administrator when they switched that on, at most once per alert per day.
 - `raise()` never throws, so a problem with the alert cannot break the request that noticed it. The built-in alerts (debug mode, installer folder, HTTPS, unwritable folders, plugin failures, paused registration, bursts of sign-in lockouts and refused registrations, and failing email) use the same two paths.
+
+### Sidebar reminders
+
+A live alert that an Administrator should not have to open **Alerts** to notice can also add a short reminder under the admin menu, shown on every admin screen through `Core\Admin\SidebarNotices`. Core draws the markup (`lf-sidebar-notices`, `lf-sidebar-notice`) and asks the `admin_sidebar_notices` filter only for a person with `ManageSite`, so a plugin supplies plain text and an address, never HTML:
+
+```php
+add_filter('admin_sidebar_notices', function (array $notices): array {
+    if (my_plugin_data_is_old()) {
+        $notices[] = ['key' => 'my-plugin.old-data', 'message' => 'My data is out of date', 'path' => 'my-plugin', 'anchor' => 'data'];
+    }
+
+    return $notices;
+});
+```
+
+- `key` follows the alert key rules, and a repeated key is shown once. `message` is plain text of up to 120 characters and is escaped. `path` is an admin address below `/admin/` as for alerts, and the optional `anchor` (lower-case letters, digits, `_` and `-`) is added after `#`.
+- A malformed entry is dropped, no more than five are shown, and a callback that throws is logged and leaves the page without reminders.
+- Keep the reminder for something the Administrator can act on, and raise the matching `admin_alerts` alert too: the reminder is not listed on **Alerts** or counted in the header.
 
 ## Updates, backups and maintenance mode
 

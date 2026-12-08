@@ -255,7 +255,7 @@ final class DatabaseDump
 
     private static function identifier(string $name): string
     {
-        return '`' . str_replace('`', '``', $name) . '`';
+        return Database::quoteIdentifier($name);
     }
 
     private static function quote(string $value): string
