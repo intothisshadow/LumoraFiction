@@ -2,6 +2,80 @@
 
 Completed tickets are moved here from `TODO.md` at each Release.
 
+## Version 1.7.0 — 2026-12-09
+
+### LF-134. Visitor Stats: a short notice on every admin screen when the country data is old
+
+**Status:** Complete (3 of 3) — released in 1.7.0.
+
+Visitor Stats already warns when the imported country data is more than six months old (`GeoIp::isStale()`): on its own screen, under **Alerts**, on the dashboard and in the header count. Lumora Press also shows a short notice in the admin sidebar on every screen, so the reminder is read without opening **Alerts**. Add the same here.
+
+- [x] While the country data is stale and visit tracking is on, every admin screen shows a short notice in the sidebar, such as **Country data is out of date**, linking to the **Country data** part of the Visitor stats screen; only an Administrator sees it, nothing shows when no data was ever imported, and a new import removes it
+- [x] The notice is offered through a core hook or the existing alerts mechanism, so the plugin does not copy admin layout markup; it is styled in `admin/assets/css/admin.css` with `lf-` classes, works without a script, and is right in light and dark colours and at phone width
+- [x] Documented in the plugin's README, `docs/ADMINISTRATION.md`, `docs/DEVELOPER-APIS.md` if a hook is added, and `docs/CHANGELOG.md`; the plugin's `Version:` is bumped at Release; tests: the notice shows only for stale data, tracking on and an Administrator, and the existing alert is unchanged
+
+Not in scope: downloading the data or checking MaxMind for a newer release, and changing the six-month limit. Check before building: how the `admin_alerts` filter in `visitor-stats.php` and the admin layout work.
+
+Built 2026-12-07 as a core `admin_sidebar_notices` filter (`SidebarNotices`) printed under the admin menu. Browser-checked on the dev install in light, dark and at 390 pixels (no stale data there, so the layout's exact markup was placed in the live menu; who sees it and when is covered by the integration test).
+
+### LF-135. Visitor Stats: a Discover button that finds a GeoLite2 download on the server
+
+**Status:** Complete (3 of 3) — released in 1.7.0.
+
+The country import takes files from `storage/visitor-stats/incoming/`, a typed path or an upload. Lumora Press also has **Discover GeoLite2 Download**, which looks for the MaxMind ZIP near the site and fills in the path, so a file uploaded by FTP does not have to be moved or its path typed.
+
+- [x] **Discover GeoLite2 download** on the **Country data** section looks for files named `GeoLite2*.zip` in the site's own folder, the folder next to it and one level into sibling folders, lists what it finds with name, size and date, and puts the chosen one in the path box; nothing is imported until the Administrator presses the import button, and finding nothing says where it looked
+- [x] It follows the safety rules of the typed path: Administrator only, CSRF-protected, no symbolic links, nothing outside `open_basedir` (and no PHP warning for it), a bounded number of folders and files read, only the file name pattern is matched, and it works without a script
+- [x] Documented in the plugin's README, `docs/ADMINISTRATION.md` if it describes the import, and `docs/CHANGELOG.md`; the plugin's `Version:` is bumped at Release; tests: a file in each searched place is found, links, other names and deeper folders are left out, an unreadable folder is skipped quietly, and others are refused
+
+Not in scope: searching the whole server, and downloading from MaxMind. Check before building: `GeoIp::stageFromPath()` and how the eFiction Importer's folder discovery guards its search, to reuse the same checks.
+
+Built 2026-12-07 and covered by unit and integration tests. Browser-checked on the dev install: with nothing to find it lists the ten folders searched, and a ZIP placed beside the site was listed and put in the path box without importing anything.
+
+### LF-136. Phone layout: Classic Archive card covers and two wide admin screens
+
+**Status:** Complete (3 of 3) — released in 1.7.0.
+
+- [x] Classic Archive hides story card covers on a narrow screen again (a later rule showed them full width)
+- [x] **Awaiting approval** and **Classification** fit a 390 pixel screen, with wide tables scrolling inside themselves
+- [x] Regression tests and `docs/CHANGELOG.md`; Classic Archive's `Version:` is bumped at Release
+
+### LF-138. Add Psalm Taint Analysis
+
+**Status:** Complete (8 of 8) — released in 1.7.0.
+
+A repeatable `composer taint` run in `PHP Test Suite/` that reports only new taint findings (untrusted input reaching SQL, output, files, headers or redirects). Piloted on FanUpdate Redux (FP-74), where it found a real admin SQL injection; the working setup to copy from is `FanUpdateRedux/PHP Test Suite/` (`psalm.xml`, `Taint/fixture.php`, `Taint/selftest.php`) and the "Taint analysis" section of `FanUpdateRedux/TESTING.md`. This is the largest of the projects, so expect the most triage.
+
+- [x] Add `vimeo/psalm` (7.15 or later) to `require-dev`, raising `config.platform.php` from `8.3` to the lowest patch release Psalm accepts; confirm `composer install` works in every Docker image.
+- [x] Add `psalm.xml` covering `app/`, `admin/`, `install/`, `index.php` and the bundled plugins and themes under `content/`, excluding `app/Libraries/vendor`, uploads and the project-root `Resources/`. Set `phpVersion` to 8.3, the minimum.
+- [x] Add `composer taint`, `taint-baseline` and `taint-selftest` scripts, keeping taint analysis out of the default test run.
+- [x] Annotate the project's own boundaries (`Database` SQL-string parameters as sinks, the escape helpers, and the eFiction importer's `Connection`) only for what each guarantees for every input.
+- [x] Triage every finding, area by area if the volume calls for it: fix real bugs, suppress false positives with a reason, and baseline only what is deliberately left.
+- [x] Add a deliberately vulnerable fixture outside `LumoraFiction/` and a self-test proving Psalm reports exactly the expected findings.
+- [x] Confirm PHPUnit (Unit and Integration) and the Docker matrix still pass.
+- [x] Document how to run it and handle a finding in the test suite's docs, and log the first run in `TEST_LOG.md` (not in `docs/CHANGELOG.md` or any README).
+
+Built 2026-12-07. The importer's `Connection` only keeps connection details in the session; its SQL boundary is `Source::select()`/`value()`, which got the annotations instead. 6,491 raw findings; 2,669 quote findings came from `SafeHtml::$html` being one shared node, fixed by making the `SafeHtml` constructor an HTML sink whose stored value is trusted. Real hardening: the Akismet key is checked again before it becomes part of the host name, and import plan file names are checked in `planPath()`. Baseline 144 entries, none `TaintedSql`; `composer taint` reports 0, the self-test passes with 14 findings. Docs in `PHP Test Suite/TESTING.md`. Psalm 7.30 installs with `config.platform.php` 8.3.16, and `composer install` worked in all four Docker images; the full matrix passed on PHP 8.3–8.6 (4982 tests each), logged in `TEST_LOG.md`.
+
+### LF-139. Theme assets folder: responsive.css, scripts and images under assets/
+
+**Status:** Complete (8 of 8) — released in 1.7.0. The four bundled themes were given `Requires at least: 1.7.0` at Release, since an older core does not link `responsive.css`.
+
+Every bundled theme keeps its `@media` rules in `style.css` (18–21 blocks each), scattered next to the components they adjust. Pulling them into one `assets/css/responsive.css` per theme gives theme authors a single place to tune phone and tablet layouts. A theme's own `assets/` folder holds all its extra files: `assets/css/`, `assets/js/` and `assets/images/` (moved from the theme root), and `assets/fonts/` for locally hosted fonts later. `style.css` and `screenshot.jpg` stay in the theme root because core reads them to identify, version and preview the theme. Core links only `style.css` today (`ThemeContext::head()`), and the queued `lf_styles` sheets and the Theme Options sheet follow it, so the new file must load straight after `style.css` to keep its rules winning on equal specificity. A move only: no rule changes what it does.
+
+- [x] Core links a theme's `assets/css/responsive.css` (one fixed path, no folder scan), when the file exists, right after `style.css` and before the queued and Theme Options sheets, with the same `?v=` version string; a theme without one keeps working. The built-in fallback theme is unaffected.
+- [x] Storybook: move every width-based `@media` block (and the rules that only exist for small screens) into `assets/css/responsive.css`, in the same order; `prefers-color-scheme`, `prefers-reduced-motion` and `print` blocks stay with their components in `style.css`.
+- [x] Classic Archive, Rosewine and Lavender Mist: the same move.
+- [x] Every theme: move `js/` to `assets/js/` and Classic Archive's `images/` to `assets/images/`, updating the `lf_theme_url('js/…')` calls in each `functions.php` and the `url("images/…")` banner rules in Classic Archive's CSS (relative to the stylesheet, so `assets/images/…` from `style.css`, `../images/…` from `assets/css/`). Check Theme Options and stored settings for saved image paths, and that sites updating a theme don't keep the old root `js/` and `images/` copies.
+- [x] Theme install and update (`ThemeArchive`, the package updater) accept and replace `assets/css/responsive.css` along with the rest of a theme's files, and theme URLs serve files from a nested `assets/` path; check nothing lists theme files or folders by hand.
+- [x] Browser check of every theme at 390, 768 and desktop widths, light and dark, against the current look: nothing moves.
+- [x] Update tests that read `style.css` for responsive rules (`GradientThemesTest` and the phone-layout regression tests) to read the right file, and add a test that core links `responsive.css` in the right place and skips it when absent.
+- [x] `docs/THEME-DEVELOPMENT.md` (the theme `assets/` folder, the optional file and its load order), `docs/CHANGELOG.md`; bundled themes' `Version:` bumped at Release.
+
+Custom themes: propagate to each theme under `custom themes/` in the same session if any exist by then (none at the time of writing).
+
+Built 2026-12-07: blocks moved per theme were Storybook 6, Classic Archive 9, Rosewine 6 and Lavender Mist 6 (the rest of the `@media` blocks are colour-scheme, motion or print rules and stayed). A cascade check found no later same-selector overlap the move could reorder. Browser check: every element's computed style (with `::before` and `::after`) on the home and a story page, new sheets against the old `style.css`, for all four themes at 390, 768 and 1280 pixels in light and dark: 48 comparisons, no differences.
+
 ## Version 1.6.0 — 2026-12-01
 
 ### LF-115. Kudos for stories
