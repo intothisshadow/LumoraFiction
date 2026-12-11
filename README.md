@@ -154,21 +154,21 @@ See the [user guide](docs/USER-GUIDE.md) and the [administration guide](docs/ADM
 
 | Storybook | Rosewine |
 | --- | --- |
-| ![Storybook home page: recently published stories with their classification, beside a news column, on warm cream](docs/screenshots/theme-storybook.webp) | ![Rosewine home page: the same stories and news under a deep wine gradient header](docs/screenshots/theme-rosewine.webp) |
+| ![Storybook home page: recently published stories with their classification, beside a news column, on warm cream](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/theme-storybook.webp) | ![Rosewine home page: the same stories and news under a deep wine gradient header](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/theme-rosewine.webp) |
 | **Lavender Mist** | **Classic Archive** |
-| ![Lavender Mist home page: the same stories and news under a blue to lavender gradient header](docs/screenshots/theme-lavender-mist.webp) | ![Classic Archive home page: navy header and menu above compact story blurbs with rating symbols](docs/screenshots/theme-classic-archive.webp) |
+| ![Lavender Mist home page: the same stories and news under a blue to lavender gradient header](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/theme-lavender-mist.webp) | ![Classic Archive home page: navy header and menu above compact story blurbs with rating symbols](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/theme-classic-archive.webp) |
 
 ### Reading experience
 
-![A chapter page with the story and series links, text size and reading width choices, Reader mode button and chapter text](docs/screenshots/reading-chapter.webp)
+![A chapter page with the story and series links, text size and reading width choices, Reader mode button and chapter text](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/reading-chapter.webp)
 
 ### Writing and publishing
 
-![The chapter editor with author's notes, a choice of Visual, Markdown, HTML or plain text, a word count and the formatting toolbar](docs/screenshots/writing-chapter-editor.webp)
+![The chapter editor with author's notes, a choice of Visual, Markdown, HTML or plain text, a word count and the formatting toolbar](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/writing-chapter-editor.webp)
 
 ### Administration
 
-![The Classification screen listing fandoms, characters, relationships, genres, tags and other lists with the number of terms in each](docs/screenshots/admin-classification.webp)
+![The Classification screen listing fandoms, characters, relationships, genres, tags and other lists with the number of terms in each](https://github.com/intothisshadow/LumoraFiction/raw/main/docs/screenshots/admin-classification.webp)
 
 ## More documentation
 
