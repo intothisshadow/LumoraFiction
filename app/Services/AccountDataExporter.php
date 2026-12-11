@@ -49,6 +49,7 @@ final class AccountDataExporter
             'format_version' => self::FORMAT_VERSION,
             'exported_at' => gmdate('c'),
             'account' => $this->account($subject),
+            'remembered_browsers' => $this->database->fetchAll('SELECT device, created_at, last_used_at, expires_at FROM {prefix}remember_tokens WHERE user_id = :user ORDER BY id', ['user' => $subject->id]),
             'stories' => $this->stories($subject->id),
             'pictures' => $this->pictures($subject->id),
             'bookmarks' => $this->bookmarks($subject->id),

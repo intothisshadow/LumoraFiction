@@ -23,6 +23,7 @@ use LumoraFiction\Core\Http\BasePath;
 use LumoraFiction\Core\Http\Request;
 use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Security\Csrf;
+use LumoraFiction\Core\Security\RememberMe;
 use LumoraFiction\Core\Security\SessionManager;
 use LumoraFiction\Core\Theme\ThemeCatalog;
 use LumoraFiction\Core\Theme\ThemeInfo;
@@ -232,7 +233,7 @@ final class ThemeChoice
 
     private function signedIn(Request $request): ?User
     {
-        if (!isset($request->cookies[$this->sessions->name()])) {
+        if (!isset($request->cookies[$this->sessions->name()]) && !isset($request->cookies[RememberMe::COOKIE])) {
             return null;
         }
 

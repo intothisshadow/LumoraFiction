@@ -327,6 +327,8 @@ Sign-in, registration, email confirmation, password reset and the profile are al
 
 A form is `{id, action, csrf_token, submit, heading, fields, errors}`, and may also carry `intro`, a sentence to print under the heading (the **Your data and privacy** page uses it for a form that has no fields). The part prints the hidden `csrf_token` field itself, which every form must carry, and then fires `do_action('lf_form_fields', $form['id'])` once, inside the `<form>` and before the first field. Core uses that action to print the hidden spam-trap and timing fields on the registration, password-reset and confirmation-email forms; a theme that leaves the call out cannot register anyone, because those forms are then refused as sent without their timing check. Give the trap's wrapper, `lf-form__trap`, a rule that takes it off the screen without `display: none` (some programs skip fields that are not displayed): position it far off to the left, one pixel square, as Storybook's stylesheet does. A theme without the rule still works, but visitors see two odd extra fields. A field is `{name, id, label, type, value, autocomplete, hint, error, options}`; the type is `text`, `email`, `password` or `select`, and a select's `options` are `{value, label, selected}`. Print every value with `lf_e()`. Link each hint and error to its field with `aria-describedby`, and mark a field that has an error with `aria-invalid`. Passwords are never sent back to the page, so `value` is always empty for them. The form's `errors` are messages about the form as a whole, each `{message}`.
 
+After the last field and before the button, the part fires `do_action('lf_form_options', $form['id'])` once. Core prints the **Keep me signed in** box there on the sign-in form, as `div.lf-form__field.lf-form__choice` holding `input.lf-form__checkbox` and its label; style those two classes. A theme that leaves the call out has no box, and nothing else changes.
+
 Do not change the field names or the form's `action`: the account controller reads them.
 
 ### Search (`search`)
@@ -381,6 +383,7 @@ A feature adds what it needs in one place, and every theme gets it.
 | `lf_body_open` | Action, receives the view | Print markup right after `<body>`. |
 | `lf_footer` | Action, receives the view | Print markup before `</body>`. |
 | `lf_form_fields` | Action, receives the form's `id` | Fired by the `account-form` part inside each form. Prints the hidden fields of a protected form. A theme calls it once per form and prints nothing itself. |
+| `lf_form_options` | Action, receives the form's `id` | Fired by the `account-form` part before the button. Prints the **Keep me signed in** box on the sign-in form. |
 | `lf_styles` | Filter, `array<handle, path>` | Add stylesheets. |
 | `lf_scripts` | Filter, `array<handle, path>` | Add scripts, loaded with `defer`. |
 | `lf_body_class` | Filter, `list<string>` | Add classes to `<body>`. |

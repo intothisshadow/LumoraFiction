@@ -106,6 +106,29 @@ $behindProxy = $peer !== $address;
     </fieldset>
 
     <fieldset class="lf-card">
+        <legend>Keep me signed in</legend>
+
+        <div class="lf-choice">
+            <input type="checkbox" id="remember_enabled" name="remember_enabled" value="1"<?= $values['remember_enabled'] === true ? ' checked' : '' ?> aria-describedby="remember_enabled_hint">
+            <label for="remember_enabled">Offer "Keep me signed in" on the sign-in pages</label>
+            <p class="lf-hint" id="remember_enabled_hint">A person who ticks it stays signed in after closing the browser. Switching this off hides the box and stops every remembered browser from signing in by itself.</p>
+        </div>
+
+        <div class="lf-field<?= isset($errors['remember_days']) ? ' lf-field--error' : '' ?>">
+            <label for="remember_days">Days a browser is remembered</label>
+            <input type="text" inputmode="numeric" id="remember_days" name="remember_days" value="<?= Html::e((string) $values['remember_days']) ?>" maxlength="3" aria-describedby="remember_days_hint<?= isset($errors['remember_days']) ? ' remember_days_error' : '' ?>">
+            <p class="lf-hint" id="remember_days_hint">Counted from the day the password was typed, from 1 to 365; the usual choice is 30. A shorter time also applies to browsers already remembered.</p>
+            <?php if (isset($errors['remember_days'])): ?><p class="lf-error" id="remember_days_error"><?= Html::e($errors['remember_days']) ?></p><?php endif; ?>
+        </div>
+
+        <div class="lf-choice">
+            <input type="checkbox" id="remember_confirm_admin" name="remember_confirm_admin" value="1"<?= $values['remember_confirm_admin'] === true ? ' checked' : '' ?> aria-describedby="remember_confirm_admin_hint">
+            <label for="remember_confirm_admin">Ask remembered people for their password before the admin area</label>
+            <p class="lf-hint" id="remember_confirm_admin_hint">Reading and the public pages stay signed in. Changing a password or email address, downloading account data and deleting an account always ask for the password.</p>
+        </div>
+    </fieldset>
+
+    <fieldset class="lf-card">
         <legend>HTTPS only</legend>
         <div class="lf-choice<?= isset($errors['hsts']) ? ' lf-field--error' : '' ?>">
             <input type="checkbox" id="hsts" name="hsts" value="1"<?= $values['hsts'] === true ? ' checked' : '' ?> aria-describedby="hsts_hint<?= isset($errors['hsts']) ? ' hsts_error' : '' ?>">

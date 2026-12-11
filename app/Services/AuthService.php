@@ -25,6 +25,7 @@ use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Core\Security\LoginThrottle;
 use LumoraFiction\Core\Security\PasswordPolicy;
 use LumoraFiction\Core\Security\PublishingPolicy;
+use LumoraFiction\Core\Security\RememberMe;
 use LumoraFiction\Core\Security\SessionManager;
 use LumoraFiction\Core\Security\TokenService;
 use LumoraFiction\Models\AlertSeverity;
@@ -67,6 +68,9 @@ final class AuthService
 
     private const SESSION_STARTED_AT = 'auth_started_at';
 
+    /** Set while the session was started by the "Keep me signed in" cookie and no password has been typed since. */
+    private const SESSION_REMEMBERED = 'auth_remembered';
+
     private const INVALID_RESET_LINK = 'This password reset link is invalid or has expired.';
 
     private ?User $currentUser = null;
@@ -87,6 +91,7 @@ final class AuthService
         private readonly string $siteName = 'Lumora Fiction',
         private readonly ?SecurityEventLog $events = null,
         private readonly ?SiteAlerts $alerts = null,
+        private readonly ?RememberMe $remember = null,
     ) {
         $siteUrl = rtrim($siteUrl, '/');
 
@@ -185,7 +190,11 @@ final class AuthService
         }
     }
 
-    public function attempt(string $identity, string $password, string $ipAddress): LoginResult
+    /**
+     * @param bool $remember whether to keep this browser signed in after it is closed
+     * @param array<string, mixed>|null $cookies the request's cookies; the PHP superglobal when omitted
+     */
+    public function attempt(string $identity, string $password, string $ipAddress, bool $remember = false, string $userAgent = '', ?array $cookies = null): LoginResult
     {
         $remaining = $this->throttle->secondsUntilUnlocked($ipAddress);
 
@@ -219,6 +228,13 @@ final class AuthService
 
         $this->beginSession($user);
 
+        // Whatever this browser was remembered as before is replaced, so it can never come back as someone else.
+        $this->remember?->forget($cookies ?? $_COOKIE);
+
+        if ($remember) {
+            $this->remember?->issue($user->id, $userAgent);
+        }
+
         return LoginResult::success($user);
     }
 
@@ -227,6 +243,7 @@ final class AuthService
      */
     public function logout(?array $cookies = null): void
     {
+        $this->remember?->forget($cookies ?? $_COOKIE);
         $this->sessions->startIfExisting($cookies ?? $_COOKIE);
         $this->sessions->destroy();
 
@@ -248,22 +265,21 @@ final class AuthService
         }
 
         $this->resolved = true;
+        $cookies ??= $_COOKIE;
 
-        if (!$this->sessions->startIfExisting($cookies ?? $_COOKIE)) {
-            return null;
-        }
-
-        $id = $_SESSION[self::SESSION_USER] ?? null;
-        $startedAt = $_SESSION[self::SESSION_STARTED_AT] ?? null;
+        $started = $this->sessions->startIfExisting($cookies);
+        $id = $started ? ($_SESSION[self::SESSION_USER] ?? null) : null;
+        $startedAt = $started ? ($_SESSION[self::SESSION_STARTED_AT] ?? null) : null;
 
         if (!is_int($id) || !is_int($startedAt)) {
-            return null;
+            return $this->userFromRememberCookie($cookies);
         }
 
         $user = $this->users->findById($id);
 
-        // A session that began before the last password change is treated as signed out.
-        $stale = $user?->passwordChangedAt !== null && $user->passwordChangedAt->getTimestamp() > $startedAt;
+        // A session that began before the last password change, or before "Sign out everywhere", is treated as signed out.
+        $stale = ($user?->passwordChangedAt !== null && $user->passwordChangedAt->getTimestamp() > $startedAt)
+            || ($user?->sessionsRevokedAt !== null && $user->sessionsRevokedAt->getTimestamp() > $startedAt);
 
         if ($user === null || $user->status !== UserStatus::Active || $stale) {
             $this->sessions->destroy();
@@ -275,6 +291,75 @@ final class AuthService
         LocalTime::person($user->timeZone);
 
         return $this->currentUser = $user;
+    }
+
+    /**
+     * Whether the signed-in person came back by cookie and has not typed their password in this session.
+     *
+     * @param array<string, mixed>|null $cookies
+     */
+    public function signedInByCookie(?array $cookies = null): bool
+    {
+        return $this->user($cookies) !== null && ($_SESSION[self::SESSION_REMEMBERED] ?? false) === true;
+    }
+
+    /**
+     * Whether the site asks this person to type their password before the admin area opens.
+     *
+     * @param array<string, mixed>|null $cookies
+     */
+    public function needsPasswordForAdmin(?array $cookies = null): bool
+    {
+        return $this->config->setting('security.remember_confirm_admin') === true && $this->signedInByCookie($cookies);
+    }
+
+    /**
+     * Ends every session and remembered login of the account, this one included.
+     *
+     * @param array<string, mixed>|null $cookies
+     */
+    public function signOutEverywhere(User $user, ?array $cookies = null): void
+    {
+        $this->remember?->revokeEverything($user->id);
+        $this->logout($cookies);
+    }
+
+    public function offersRememberMe(): bool
+    {
+        return $this->remember?->enabled() === true;
+    }
+
+    /**
+     * @return list<array{device: string, created_at: string, last_used_at: string}>
+     */
+    public function rememberedDevices(User $user): array
+    {
+        return $this->remember?->devices($user->id) ?? [];
+    }
+
+    /**
+     * @param array<string, mixed> $cookies
+     */
+    private function userFromRememberCookie(array $cookies): ?User
+    {
+        $id = $this->remember?->restore($cookies);
+
+        if ($id === null) {
+            return null;
+        }
+
+        $user = $this->users->findById($id);
+
+        if ($user === null || $user->status !== UserStatus::Active) {
+            $this->remember?->revokeAll($id);
+
+            return null;
+        }
+
+        $this->beginSession($user);
+        $_SESSION[self::SESSION_REMEMBERED] = true;
+
+        return $user;
     }
 
     /**
@@ -507,6 +592,7 @@ final class AuthService
 
         $_SESSION[self::SESSION_USER] = $user->id;
         $_SESSION[self::SESSION_STARTED_AT] = time();
+        unset($_SESSION[self::SESSION_REMEMBERED]);
 
         $this->currentUser = $user;
         $this->resolved = true;

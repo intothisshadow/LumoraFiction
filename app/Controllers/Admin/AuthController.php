@@ -37,11 +37,14 @@ final class AuthController extends AdminController
     {
         $user = $this->auth->user($request->cookies);
 
-        if ($user !== null && $user->can(Capability::AccessAdmin)) {
+        // Someone the site wants a password from gets the form even though they are signed in.
+        $confirm = $this->auth->needsPasswordForAdmin($request->cookies);
+
+        if (!$confirm && $user !== null && $user->can(Capability::AccessAdmin)) {
             return Response::redirect(AdminUrl::to());
         }
 
-        return $this->loginPage($request, null, '', 200);
+        return $this->loginPage($request, null, '', 200, $confirm);
     }
 
     /**
@@ -56,7 +59,7 @@ final class AuthController extends AdminController
             return $this->loginPage($request, 'Your session expired. Please try again.', $identity, 400);
         }
 
-        $result = $this->auth->attempt($identity, $password, $request->ip());
+        $result = $this->auth->attempt($identity, $password, $request->ip(), $request->checked('remember'), $request->userAgent(), $request->cookies);
 
         if (!$result->succeeded()) {
             $response = $this->loginPage($request, $result->message(), $identity, $result->outcome === LoginOutcome::Locked ? 429 : 401);
@@ -93,9 +96,14 @@ final class AuthController extends AdminController
         return Response::redirect(AdminUrl::to('login'), 303);
     }
 
-    private function loginPage(Request $request, ?string $error, string $identity, int $status): Response
+    /**
+     * @param bool $confirm asking a remembered person for their password, so the box starts ticked to keep them remembered
+     */
+    private function loginPage(Request $request, ?string $error, string $identity, int $status, bool $confirm = false): Response
     {
         return $this->view->renderBare('login', [
+            'offerRemember' => $this->auth->offersRememberMe(),
+            'confirm' => $confirm,
             'error' => $error,
             'identity' => $identity,
             'csrfToken' => Csrf::token('admin_login'),

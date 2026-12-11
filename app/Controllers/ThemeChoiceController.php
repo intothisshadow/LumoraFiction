@@ -47,7 +47,8 @@ final class ThemeChoiceController
             return $response;
         }
 
-        $user = isset($request->cookies[$this->sessionName()]) ? $this->auth->user($request->cookies) : null;
+        // Also finds someone who is only remembered by cookie; a guest gets no session from asking.
+        $user = $this->auth->user($request->cookies);
         $result = $this->choice->choose($request->input('theme') ?? '', $user, $request->isHttps());
 
         return $result['cookie'] === null ? $response : $response->withHeader('Set-Cookie', $result['cookie']);
@@ -56,10 +57,5 @@ final class ThemeChoiceController
     private function returnPath(string $path): string
     {
         return preg_match('#^/(?![/\\\\])[^\s"\'<>\\\\]{0,500}\z#', $path) === 1 ? $path : BasePath::get() . '/';
-    }
-
-    private function sessionName(): string
-    {
-        return \LumoraFiction\Core\Security\SessionManager::DEFAULT_NAME;
     }
 }

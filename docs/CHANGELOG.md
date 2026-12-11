@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- **Keep me signed in.** Both sign-in pages have an unticked **Keep me signed in** box. A person who ticks it stays signed in after closing the browser, for 30 days by default. **Settings > Security** sets the number of days (1 to 365), can switch the feature off for the whole site, and can ask remembered people for their password before the admin area (off by default). The browser holds a random code of which the site keeps only a hash; it is replaced each time it is used, and a copy of an old one signs the account out everywhere. Signing out, changing or resetting the password, suspending or deleting the account ends it, and **My account** has **Sign out everywhere**, which lists the remembered browsers. All four bundled themes. Themes: the `account-form` part fires the new `lf_form_options` action before its button. New migration 0050.
+
 ## [1.7.0] — 2026-12-09
 
 - Security hardening. The Akismet key is checked again (letters and numbers only) before it becomes part of the address a spam check is sent to, so a key that was somehow stored with other characters can never send visitors' details to another server; such a check counts as "could not ask" and blocks no one. The story import checks the name of its working file before every use, not only when an import is opened. The table-name quoting used by backups and by the installer's clean-up is now one shared routine. Nothing changes for a correctly set up site.

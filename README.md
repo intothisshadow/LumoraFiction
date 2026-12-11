@@ -30,6 +30,8 @@ The installer checks your server and database first, tells you plainly if someth
 
 Open `/admin/` on your site and sign in with the login name (or email address) and password you chose during installation. Administrators, Editors, and Authors can use the admin area; Readers cannot. Your login name is private and used only to sign in; your display name is what readers see.
 
+Tick **Keep me signed in** to stay signed in after closing the browser; leave it unticked on a shared computer. **My account > Sign out everywhere** ends your sign-in on every device. Administrators set how long a browser is remembered (30 days by default), or switch the box off, under **Settings > Security**, where they can also require the password again before the admin area.
+
 Every account has one of four roles:
 
 - **Administrators:** full access to site configuration and management.

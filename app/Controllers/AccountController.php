@@ -27,6 +27,7 @@ use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Core\Security\PasswordPolicy;
 use LumoraFiction\Core\Security\PublishingPolicy;
+use LumoraFiction\Core\Time\LocalTime;
 use LumoraFiction\Core\Theme\ThemeRenderer;
 use LumoraFiction\Models\Capability;
 use LumoraFiction\Models\EditorMode;
@@ -166,7 +167,7 @@ final class AccountController
             return $this->signInPage($request, self::EXPIRED, $identity, 400);
         }
 
-        $result = $this->auth->attempt($identity, $request->input('password') ?? '', $request->ip());
+        $result = $this->auth->attempt($identity, $request->input('password') ?? '', $request->ip(), $request->checked('remember'), $request->userAgent(), $request->cookies);
 
         if ($result->succeeded()) {
             return Response::redirect(BasePath::get() . '/', 303)->withHeader('Cache-Control', 'private, no-store');
@@ -200,6 +201,39 @@ final class AccountController
         $this->flash->add('success', 'You have been signed out.');
 
         return Response::redirect(PublicUrl::account('sign-in'), 303);
+    }
+
+    /**
+     * @param array<string, string> $params
+     */
+    public function signOutEverywhere(array $params, Request $request): Response
+    {
+        $user = $this->auth->user($request->cookies);
+
+        if ($user === null) {
+            return $this->mustSignIn();
+        }
+
+        if (!$this->validToken($request, 'account_sign_out_all')) {
+            return $this->profilePage($request, $user, ['sign_out_all' => ['summary' => self::EXPIRED]], 400);
+        }
+
+        $this->auth->signOutEverywhere($user, $request->cookies);
+        $this->audit->record($user->id, 'account.sessions.revoke', 'user', (string) $user->id, [], $request->ip());
+        $this->flash->add('success', 'You have been signed out on every device.');
+
+        return Response::redirect(PublicUrl::account('sign-in'), 303);
+    }
+
+    private function rememberedSummary(User $user): string
+    {
+        $devices = array_map(
+            static fn (array $device): string => $device['device'] . ' (last used ' . LocalTime::format($device['last_used_at'], 'j M Y') . ')',
+            $this->auth->rememberedDevices($user),
+        );
+
+        return 'Ends your sign-in on every device and browser, including this one.'
+            . ($devices === [] ? '' : ' Currently kept signed in: ' . implode(', ', $devices) . '.');
     }
 
     /**
@@ -735,6 +769,8 @@ final class AccountController
         }
 
         $forms[] = $this->form('account_sign_out',PublicUrl::account('sign-out'), 'Sign out', [], 'Sign out');
+        $forms[] = ['intro' => $this->rememberedSummary($user)]
+            + $this->form('account_sign_out_all', PublicUrl::account('profile/sign-out-everywhere'), 'Sign out everywhere', [], 'Sign out everywhere', $summary('sign_out_all'));
 
         // The one place a person's own login name is printed back to them. The page is private and never cached.
         $intro = 'Your sign-in name is ' . $user->loginName . '. It is private and only used to sign in.';

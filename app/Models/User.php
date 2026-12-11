@@ -35,6 +35,7 @@ final readonly class User
         public DateTimeImmutable $createdAt,
         public ?PublishingOverride $publishingOverride = null,
         public ?string $timeZone = null,
+        public ?DateTimeImmutable $sessionsRevokedAt = null,
     ) {
     }
 

@@ -301,6 +301,7 @@ final class UserService
             'UPDATE {prefix}users SET password_hash = :hash, password_changed_at = :changed, updated_at = :updated WHERE id = :id',
             ['hash' => password_hash($password, PASSWORD_DEFAULT), 'changed' => $now, 'updated' => $now, 'id' => $userId],
         );
+        $this->forgetRememberedLogins($userId);
     }
 
     /**
@@ -454,6 +455,15 @@ final class UserService
             'UPDATE {prefix}users SET status = :status, updated_at = :updated WHERE id = :id',
             ['status' => $status->value, 'updated' => date('Y-m-d H:i:s'), 'id' => $userId],
         );
+
+        if ($status !== UserStatus::Active) {
+            $this->forgetRememberedLogins($userId);
+        }
+    }
+
+    private function forgetRememberedLogins(int $userId): void
+    {
+        $this->database->execute('DELETE FROM {prefix}remember_tokens WHERE user_id = :user', ['user' => $userId]);
     }
 
     public function setRole(int $userId, UserRole $role): void
@@ -491,6 +501,7 @@ final class UserService
             publishingOverride: PublishingOverride::tryFrom((string) ($row['publishing_override'] ?? '')),
             // A stored zone this PHP no longer knows counts as no choice, so the site's zone is used instead of an error.
             timeZone: is_string($row['time_zone'] ?? null) && LocalTime::isValid($row['time_zone']) ? $row['time_zone'] : null,
+            sessionsRevokedAt: $this->date($row['sessions_revoked_at'] ?? null),
         );
     }
 

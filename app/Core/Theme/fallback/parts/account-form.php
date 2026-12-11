@@ -60,5 +60,6 @@ $errors = is_array($form['errors'] ?? null) ? $form['errors'] : [];
             <?php endif; ?>
         </div>
     <?php endforeach; ?>
+    <?php do_action('lf_form_options', (string) ($form['id'] ?? '')); ?>
     <p class="lf-form__actions"><button class="lf-button" type="submit"><?= lf_e($form['submit'] ?? 'Save') ?></button></p>
 </form>

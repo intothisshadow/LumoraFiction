@@ -32,7 +32,7 @@ final class SecuritySettingsController extends AdminController
 {
     private const PATH = 'settings/security';
 
-    private const FIELDS = ['lockout_attempts', 'lockout_minutes', 'trusted_proxies', 'password_min_length', 'session_hours'];
+    private const FIELDS = ['lockout_attempts', 'lockout_minutes', 'trusted_proxies', 'password_min_length', 'session_hours', 'remember_days'];
 
     public function __construct(
         AuthService $auth,
@@ -72,6 +72,8 @@ final class SecuritySettingsController extends AdminController
             'lockout_progressive' => $request->checked('lockout_progressive'),
             'notify_owner' => $request->checked('notify_owner'),
             'hsts' => $request->checked('hsts'),
+            'remember_enabled' => $request->checked('remember_enabled'),
+            'remember_confirm_admin' => $request->checked('remember_confirm_admin'),
         ];
 
         foreach (self::FIELDS as $field) {

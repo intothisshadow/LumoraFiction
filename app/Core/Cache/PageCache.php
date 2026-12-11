@@ -24,6 +24,7 @@ use LumoraFiction\Core\Http\EntityTag;
 use LumoraFiction\Core\Http\Request;
 use LumoraFiction\Core\Http\Response;
 use LumoraFiction\Core\Http\Router;
+use LumoraFiction\Core\Security\RememberMe;
 use LumoraFiction\Core\Security\SessionManager;
 use LumoraFiction\Services\CacheSettings;
 
@@ -173,7 +174,7 @@ final class PageCache
             $kind === null || $response->status !== 200 || !$settings['enabled'] || !in_array($kind, $settings['types'], true)
             || $response->header('Set-Cookie') !== null || $this->cookieBeingSet()
             // A person with a session may be signed in, and a signed-in page carries their menu and their forms.
-            || isset($request->cookies[SessionManager::DEFAULT_NAME])
+            || isset($request->cookies[SessionManager::DEFAULT_NAME]) || isset($request->cookies[RememberMe::COOKIE])
             || ($this->signInRequired)()
             || CacheExclusions::matches((string) parse_url(BasePath::stripFrom($request->uri), PHP_URL_PATH), $settings['exclusions'])
         ) {

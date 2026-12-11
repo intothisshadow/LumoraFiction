@@ -741,6 +741,20 @@ body {
     border-color: var(--lf-danger);
 }
 
+.lf-form__choice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.lf-form__checkbox {
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    accent-color: var(--lf-link);
+}
+
 .lf-zone-search__input {
     margin-bottom: 0.5rem;
 }

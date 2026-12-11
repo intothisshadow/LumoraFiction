@@ -22,8 +22,14 @@ use LumoraFiction\Helpers\Html;
 /** @var string $csrfToken */
 /** @var list<array{type: string, message: string}> $messages */
 /** @var string $loginUrl */
+/** @var bool $offerRemember */
+/** @var bool $confirm */
 ?>
 <h1>Sign in</h1>
+
+<?php if ($confirm): ?>
+    <p class="lf-notice lf-notice--info" role="status">Please enter your password to open the admin area.</p>
+<?php endif; ?>
 
 <?php foreach ($messages as $message): ?>
     <p class="lf-notice lf-notice--<?= Html::e($message['type']) ?>" role="<?= in_array($message['type'], ['error', 'warning'], true) ? 'alert' : 'status' ?>"><?= Html::e($message['message']) ?></p>
@@ -45,6 +51,13 @@ use LumoraFiction\Helpers\Html;
         <label for="password">Password</label>
         <input type="password" id="password" name="password" required autocomplete="current-password"<?= $error !== null ? ' aria-describedby="lf-login-error"' : '' ?>>
     </div>
+
+    <?php if ($offerRemember): ?>
+        <div class="lf-choice">
+            <input type="checkbox" id="remember" name="remember" value="1"<?= $confirm ? ' checked' : '' ?>>
+            <label for="remember">Keep me signed in</label>
+        </div>
+    <?php endif; ?>
 
     <p><button type="submit" class="lf-button">Sign in</button></p>
 </form>

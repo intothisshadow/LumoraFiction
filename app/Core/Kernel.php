@@ -166,6 +166,9 @@ use LumoraFiction\Core\Security\RegistrationThrottle;
 use LumoraFiction\Core\Security\SecurityHeaders;
 use LumoraFiction\Core\Security\SessionManager;
 use LumoraFiction\Core\Security\TokenService;
+use LumoraFiction\Core\Security\RememberMe;
+use LumoraFiction\Core\Theme\RememberChoice;
+use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Core\Theme\FormProtectionFields;
 use LumoraFiction\Core\Theme\StaffNavigation;
 use LumoraFiction\Core\Theme\ThemeArchive;
@@ -453,6 +456,9 @@ final class Kernel
         $securitySettings = new SecuritySettings($config, $database, $audit);
         $lockout = $securitySettings->current();
 
+        $rememberMe = new RememberMe($database, $config, $isHttps);
+        (new RememberChoice($rememberMe))->register($hooks);
+
         $auth = new AuthService(
             $users,
             $sessions,
@@ -464,6 +470,7 @@ final class Kernel
             $siteUrl,
             events: $securityEvents,
             alerts: $alerts,
+            remember: $rememberMe,
         );
 
         $spamSettings = new SpamSettings($config, $database, $audit, $securityEvents);
@@ -718,6 +725,7 @@ final class Kernel
         $kernel->router->get(PublicUrl::SIGN_IN, $account->showSignIn(...), 'account.sign_in');
         $kernel->router->post(PublicUrl::SIGN_IN, $account->signIn(...), 'account.sign_in.submit');
         $kernel->router->post(PublicUrl::SIGN_OUT, $account->signOut(...), 'account.sign_out');
+        $kernel->router->post('/account/profile/sign-out-everywhere', $account->signOutEverywhere(...), 'account.sign_out_all');
         $kernel->router->get(PublicUrl::REGISTER, $account->showRegister(...), 'account.register');
         $kernel->router->post(PublicUrl::REGISTER, $account->register(...), 'account.register.submit');
         $kernel->router->get(PublicUrl::VERIFY, $account->verify(...), 'account.verify');
@@ -960,6 +968,26 @@ final class Kernel
     }
 
     /**
+     * When the site asks for it, someone signed in by the "Keep me signed in" cookie types their password before any admin
+     * address answers. Done here, ahead of routing, so plugin screens are covered too.
+     */
+    public function passwordConfirmationResponse(Request $request, string $path): ?Response
+    {
+        $path = (string) strtok($path, '?#');
+
+        if (
+            ($path !== '/admin' && !str_starts_with($path, '/admin/'))
+            || in_array(rtrim($path, '/'), ['/admin/login', '/admin/logout'], true)
+            || str_starts_with($path, '/admin/assets/')
+            || !$this->auth->needsPasswordForAdmin($request->cookies)
+        ) {
+            return null;
+        }
+
+        return Response::redirect(AdminUrl::to('login'), 303)->withHeader('Cache-Control', 'private, no-store');
+    }
+
+    /**
      * Matches the request to a route and runs its handler, or sends a 404 or 405 page. The handler
      * is given the route's parameters and the Request.
      */
@@ -985,6 +1013,14 @@ final class Kernel
 
         if ($started !== null) {
             $started->send();
+
+            return;
+        }
+
+        $confirm = $this->passwordConfirmationResponse($request, BasePath::stripFrom($uri));
+
+        if ($confirm !== null) {
+            $confirm->send();
 
             return;
         }

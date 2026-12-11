@@ -151,6 +151,13 @@ final readonly class Request
         return $this->input($name) === '1';
     }
 
+    public function userAgent(): string
+    {
+        $agent = $this->server['HTTP_USER_AGENT'] ?? null;
+
+        return is_string($agent) ? substr($agent, 0, 500) : '';
+    }
+
     /**
      * The visitor's address. Forwarding headers are never read here: anyone can forge them. A site behind a reverse
      * proxy lists it under Settings > Security, and TrustedProxies has by then replaced REMOTE_ADDR with the address the

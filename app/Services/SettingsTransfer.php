@@ -384,8 +384,8 @@ final class SettingsTransfer
             ],
             'security' => [
                 'label' => 'Security',
-                'fields' => ['lockout_attempts' => 'int', 'lockout_minutes' => 'int', 'lockout_progressive' => 'bool', 'notify_owner' => 'bool', 'password_min_length' => 'int', 'session_hours' => 'int'],
-                'current' => fn (): array => array_intersect_key($this->security->current(), array_flip(['lockout_attempts', 'lockout_minutes', 'lockout_progressive', 'notify_owner', 'password_min_length', 'session_hours'])),
+                'fields' => ['lockout_attempts' => 'int', 'lockout_minutes' => 'int', 'lockout_progressive' => 'bool', 'notify_owner' => 'bool', 'password_min_length' => 'int', 'session_hours' => 'int', 'remember_enabled' => 'bool', 'remember_days' => 'int', 'remember_confirm_admin' => 'bool'],
+                'current' => fn (): array => array_intersect_key($this->security->current(), array_flip(['lockout_attempts', 'lockout_minutes', 'lockout_progressive', 'notify_owner', 'password_min_length', 'session_hours', 'remember_enabled', 'remember_days', 'remember_confirm_admin'])),
                 // The numbers are read as text by the form's rules. The proxy list and the HTTPS header stay as they are on this site.
                 'validate' => function (array $in): array {
                     $site = $this->security->current();
@@ -396,6 +396,9 @@ final class SettingsTransfer
                         'notify_owner' => $in['notify_owner'],
                         'password_min_length' => (string) $in['password_min_length'],
                         'session_hours' => (string) $in['session_hours'],
+                        'remember_enabled' => $in['remember_enabled'],
+                        'remember_days' => (string) $in['remember_days'],
+                        'remember_confirm_admin' => $in['remember_confirm_admin'],
                         'trusted_proxies' => $site['trusted_proxies'],
                         'hsts' => $site['hsts'],
                     ];
