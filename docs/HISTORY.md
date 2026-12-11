@@ -2,6 +2,47 @@
 
 Completed tickets are moved here from `TODO.md` at each Release.
 
+## Version 1.8.0 — 2026-12-11
+
+### LF-061. Import classification terms from a file
+
+**Status:** Complete (9 of 9) — released in 1.8.0.
+
+Built and checked on the dev install 2026-12-11.
+
+Lets an Administrator seed or extend the site's vocabulary (fandoms, characters, relationships, genres, tags and so on) from a CSV or JSON file, for example a tag list taken from another archive such as AO3. Pairs with LF-060: a site that switches writer-proposed tags off can load a curated vocabulary in one go instead of typing it in. Nothing is fetched from the internet; the Administrator supplies the file, so there is no server-side URL fetching (see `DECISIONS.md` on why AO3 is not fetched or bundled). Where the file comes from, and whether its content may be reused, is the Administrator's responsibility, and the screen says so.
+
+- [x] Admin screen under Classification: upload a CSV or JSON file, choose the term kind it holds (tags, fandoms, characters, relationships, genres, categories), and see a preview before anything is written
+- [x] Documented file format in `docs/`, with a format version: name, optional description, optional parent (for relationships or characters under a fandom), optional aliases; a sample file offered for download
+- [x] Preview lists what would be created, what already exists (matched by name or alias, so nothing is duplicated), what would be skipped and why, and the totals; applying it is a separate confirmed step
+- [x] Aliases in the file become term aliases (AO3 synonyms map here); a name that already exists as another term's alias is reported, never silently merged
+- [x] Imported terms are created as reviewed (admin-curated), and each import is one audit entry with the kind and counts
+- [x] Upload limits and validation: file size and row caps, UTF-8 only, the same name rules as the Classification form (commas refused, length limits), the per-kind rules in `TaxonomyService`, and the file is read in memory and never kept or executed
+- [x] Administrator only (`ManageSite`), CSRF-protected, with the whole import in one transaction so a failure leaves nothing half-loaded
+- [x] A starter tag list written for Lumora Fiction (about 150 common tags such as Fluff, Angst, Hurt/Comfort, Fix-It, Slow Burn, Aged-Up Characters and Alternate Universe, each with a short original description and aliases for spelling variants and abbreviations), shipped as a second downloadable sample beside the format sample so a site with tags switched off can load it in one step; it holds no rating names; a few content tags such as Violence, Dubious Consent and Major Character Death are included as descriptive tags only, apart from the rating and warning fields, and the README says so, and the README says it is a starting point to prune, not a standard. The shipped copy is `app/Data/samples/starter-tags.csv`
+- [x] Tests: duplicates and alias clashes are skipped, invalid rows are reported without stopping the valid ones from previewing, an oversized or non-UTF-8 file is refused, a non-admin cannot reach the screen or POST, and a failed import rolls back completely
+
+Not in scope: fetching from AO3 or any other site, bundling an AO3 tag list, and importing stories or chapters (the importers are deferred in `Project Architecture.md`). Use the existing `TaxonomyService` creation and alias methods rather than writing to the `terms` tables directly, so every rule applied to hand-added terms applies here too. Update `README.md` (user-facing screen) and `docs/CHANGELOG.md` when implemented.
+
+### LF-140. "Keep me signed in" option on the login page
+
+**Status:** Complete (8 of 8) — released in 1.8.0.
+
+Built and checked on the dev install 2026-12-11.
+
+Adds a "Keep me signed in" checkbox to the login form so members are not signed out whenever the browser closes. Today the session cookie is a browser-session cookie (`lifetime => 0` in `SessionManager`) and the session store is garbage-collected by `gc_maxlifetime`, so closing the browser ends the login. A long-lived cookie must never be just the PHP session ID with a longer lifetime, because the session store is swept on its own schedule; the design below uses a separate token so a remembered login is revocable and survives session cleanup.
+
+- [x] Login form in every bundled theme (Storybook, Classic Archive, Rosewine, Lavender Mist) gets an unchecked "Keep me signed in" checkbox with a proper label, and the login template tag or hook passes it through so a theme author does not hand-copy logic; styled in the theme stylesheets with `lf-` classes and dark mode
+- [x] Migration adding a remember-token table: user, hashed token (store only a hash, never the raw token), selector, created, last used, expiry, and a coarse user-agent label for the member's own device list; indexed on selector and user
+- [x] On a successful login with the box ticked, issue a random selector and token in one long-lived `HttpOnly`, `Secure` (when HTTPS), `SameSite=Lax` cookie; a visit with no live session but a valid cookie signs the member in, with the token rotated on every use and the session ID regenerated
+- [x] Token validation uses a constant-time comparison; a selector that matches with a wrong token is treated as theft, so all of that member's remember tokens are deleted
+- [x] Remember tokens are deleted on logout, on password change or reset, when the account is disabled or deleted, and a "Sign out everywhere" action on the profile or account screen revokes them all; expired tokens are pruned by the existing housekeeping
+- [x] Administrator setting for the remember duration (default 30 days, with an option to switch the feature off for the whole site); sensitive actions (changing the password or email, deleting the account, admin-area access if the site chooses) still ask for the password when the login came from a remember cookie
+- [x] Login throttling still applies unchanged, the checkbox state is never stored anywhere but the token row, and the private login name never appears in the cookie
+- [x] Tests: ticked login issues a cookie and unticked does not, a valid cookie restores a login and rotates, a reused or wrong token revokes everything, logout and password change revoke tokens, an expired token is refused, the site-wide off switch hides the checkbox and ignores existing cookies
+
+Update `README.md` (user-facing option and admin setting), `docs/CHANGELOG.md`, `docs/THEME-DEVELOPMENT.md` (login form field) and `docs/DEVELOPER-APIS.md` if a hook is added. Custom themes under `custom themes/` get the same checkbox and styling in the same session (tracked outside this ticket, no changelog entry).
+
 ## Version 1.7.0 — 2026-12-09
 
 ### LF-134. Visitor Stats: a short notice on every admin screen when the country data is old

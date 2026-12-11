@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.8.0] — 2026-12-11
 
 - **Import classification terms from a file.** **Classification > Import terms** adds tags, fandoms, characters, relationships, genres or categories from a CSV or JSON file, with descriptions, aliases and parent fandoms. A preview lists what would be created, what is already there and what would be skipped and why; nothing is saved until you confirm, and the whole import is one step in the activity log. Names already on a list are not added twice, and clashing aliases are never merged. A sample file and a starter list of about 150 common tags can be downloaded from the screen. Administrators only.
 

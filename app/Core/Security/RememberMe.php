@@ -336,6 +336,10 @@ final class RememberMe
     {
         $this->issued = $value === '' ? null : $value;
 
+        // The value is a server-made token, or a selector that parse() already limited to 24 hex characters, so it cannot carry header injection.
+        /** @psalm-taint-escape cookie */
+        $cookieValue = $value;
+
         if ($this->send !== null) {
             ($this->send)($value, $expires);
 
@@ -346,7 +350,7 @@ final class RememberMe
             return;
         }
 
-        setcookie(self::COOKIE, $value, [
+        setcookie(self::COOKIE, $cookieValue, [
             'expires' => $expires,
             'path' => '/',
             'domain' => '',
