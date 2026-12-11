@@ -122,6 +122,7 @@ use LumoraFiction\Controllers\Admin\SecuritySettingsController;
 use LumoraFiction\Controllers\Admin\SpamSettingsController;
 use LumoraFiction\Controllers\Admin\StoryController;
 use LumoraFiction\Controllers\Admin\TaxonomyController;
+use LumoraFiction\Controllers\Admin\TermImportController;
 use LumoraFiction\Controllers\Admin\TermSuggestController;
 use LumoraFiction\Controllers\Admin\UsersController;
 use LumoraFiction\Services\UserAdminService;
@@ -869,6 +870,7 @@ final class Kernel
             new TermSuggestController($kernel->auth, $taxonomy),
             new AuthorProfileController($kernel->auth, $view, $flash, $authorProfiles, $editor, $kernel->downloadAccess, $kernel->config),
             new TaxonomyController($kernel->auth, $view, $flash, $taxonomy, new ClassificationLabelSettings($kernel->config, $kernel->database, $kernel->audit)),
+            new TermImportController($kernel->auth, $view, $flash, $taxonomy, __DIR__ . '/../Data/samples'),
             new StoryController($kernel->auth, $view, $flash, $stories, $chapters, $taxonomy, $kernel->users, $kernel->themes, $presenter, $kernel->downloadAccess, $kernel->config, $kernel->comments, $kernel->series, new StoryBulkService($stories, $taxonomy, $kernel->audit, $kernel->config, $kernel->series, $kernel->collections, $kernel->downloadAccess), $kernel->kudos, $kernel->authorMedia),
             new ChapterController($kernel->auth, $view, $flash, $stories, $chapters, $editor, $renderer, $kernel->users, $kernel->themes, $presenter, $kernel->comments),
             new ReviewController($kernel->auth, $view, $flash, $stories, $chapters, $kernel->users),

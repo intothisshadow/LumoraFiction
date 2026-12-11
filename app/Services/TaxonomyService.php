@@ -27,6 +27,7 @@ use LumoraFiction\Models\Term;
 use LumoraFiction\Models\TermType;
 use LumoraFiction\Models\User;
 use PDOException;
+use RuntimeException;
 
 /**
  * Curating the lists (renaming, merging, aliases, deleting) belongs to administrators; writers may only
@@ -632,6 +633,161 @@ final class TaxonomyService
         });
 
         return $this->mustFind($id);
+    }
+
+    /**
+     * Adds many terms of one kind at once, under the rules that apply to hand-added ones, as one transaction and one
+     * audit entry. A name already on the list is not added again; it only gains any aliases it does not have yet.
+     * A dry run does all of it and rolls back, so the preview cannot disagree with the import.
+     *
+     * @param list<array{line: int, name: string, description: string, parent: string, aliases: list<string>}> $rows
+     * @return array{
+     *     created: list<array{name: string, parent: string, aliases: list<string>}>,
+     *     existing: list<array{name: string, note: string, aliases: list<string>}>,
+     *     skipped: list<array{line: int, name: string, reason: string}>,
+     *     aliases: int
+     * }
+     * @throws TaxonomyException
+     */
+    public function import(User $actor, TermType $type, array $rows, bool $dryRun, string $ipAddress = ''): array
+    {
+        $this->requireCurator($actor);
+
+        if (!$this->isEnabled($type)) {
+            throw new TaxonomyException('That list is switched off by the archive setting.');
+        }
+
+        $report = ['created' => [], 'existing' => [], 'skipped' => [], 'aliases' => 0];
+        $rollback = new RuntimeException('Preview only.');
+
+        try {
+            $this->database->transaction(function () use ($actor, $type, $rows, $dryRun, $ipAddress, $rollback, &$report): void {
+                foreach ($rows as $row) {
+                    $this->importRow($actor, $type, $row, $report);
+                }
+
+                if ($dryRun) {
+                    throw $rollback;
+                }
+
+                if ($report['created'] !== [] || $report['aliases'] > 0) {
+                    $this->audit->record($actor->id, 'term.import', 'term', $type->value, [
+                        'type' => $type->value,
+                        'created' => count($report['created']),
+                        'aliases' => $report['aliases'],
+                        'skipped' => count($report['skipped']),
+                    ], $ipAddress);
+                }
+            });
+        } catch (RuntimeException $exception) {
+            if ($exception !== $rollback) {
+                throw $exception;
+            }
+        }
+
+        return $report;
+    }
+
+    /**
+     * @param array{line: int, name: string, description: string, parent: string, aliases: list<string>} $row
+     * @param array{created: list<array<string, mixed>>, existing: list<array<string, mixed>>, skipped: list<array<string, mixed>>, aliases: int} $report
+     */
+    private function importRow(User $actor, TermType $type, array $row, array &$report): void
+    {
+        $skip = static function (string $name, string $reason) use ($row, &$report): void {
+            $report['skipped'][] = ['line' => $row['line'], 'name' => $name, 'reason' => $reason];
+        };
+
+        try {
+            $name = $this->cleanName($row['name']);
+            $description = $this->cleanDescription($row['description']);
+        } catch (TaxonomyException $exception) {
+            $skip(mb_substr($row['name'], 0, self::NAME_MAX, 'UTF-8'), $exception->getMessage());
+
+            return;
+        }
+
+        $parentId = 0;
+
+        if ($row['parent'] !== '') {
+            if (!$type->belongsToFandom()) {
+                $skip($name, 'Only characters and relationships can name a parent fandom.');
+
+                return;
+            }
+
+            $fandom = $this->resolve(TermType::Fandom, $row['parent']);
+
+            if ($fandom === null) {
+                $skip($name, 'There is no fandom called "' . mb_substr($row['parent'], 0, self::NAME_MAX, 'UTF-8') . '". Import or add it first.');
+
+                return;
+            }
+
+            $parentId = $fandom->id;
+        }
+
+        $term = $this->resolve($type, $name, $parentId);
+
+        // Reached through another term's alias: the file may mean something else, so that term is left alone.
+        if ($term !== null && $this->resolveByName($type, $name, $parentId) === null) {
+            $report['existing'][] = ['name' => $name, 'note' => 'Already an alias of "' . $term->name . '"; nothing is changed.', 'aliases' => []];
+
+            return;
+        }
+
+        $isNew = $term === null;
+        $id = $term?->id ?? $this->insertTerm($type, $parentId, $name, true, $actor->id, $description);
+        $added = [];
+
+        foreach ($row['aliases'] as $alias) {
+            try {
+                $alias = $this->cleanName($alias);
+            } catch (TaxonomyException $exception) {
+                $skip(mb_substr($alias, 0, self::NAME_MAX, 'UTF-8'), 'Alias of "' . $name . '": ' . $exception->getMessage());
+
+                continue;
+            }
+
+            if (count($added) >= TermImportFile::MAX_ALIASES) {
+                $skip($alias, 'Alias of "' . $name . '": only ' . TermImportFile::MAX_ALIASES . ' aliases are read for one term.');
+
+                continue;
+            }
+
+            $taken = $this->resolve($type, $alias, $parentId);
+
+            if ($taken === null) {
+                $this->insertAlias($id, $type, $parentId, $alias, $this->nameKey($alias));
+                $added[] = $alias;
+            } elseif ($taken->id !== $id) {
+                $skip($alias, 'Alias of "' . $name . '": the name already leads to "' . $taken->name . '".');
+            }
+        }
+
+        $report['aliases'] += count($added);
+
+        if ($isNew) {
+            $report['created'][] = ['name' => $name, 'parent' => $row['parent'], 'aliases' => $added];
+
+            return;
+        }
+
+        if ($added !== []) {
+            $this->approveOnEdit($term);
+        }
+
+        $report['existing'][] = ['name' => $term->name, 'note' => $added === [] ? 'Already on the list.' : 'Already on the list; gains new aliases.', 'aliases' => $added];
+    }
+
+    private function resolveByName(TermType $type, string $name, int $parentId): ?int
+    {
+        $id = $this->database->fetchColumn(
+            'SELECT id FROM {prefix}terms WHERE type = :type AND parent_id = :parent AND name_key = :key',
+            ['type' => $type->value, 'parent' => $parentId, 'key' => $this->nameKey($name)],
+        );
+
+        return is_numeric($id) ? (int) $id : null;
     }
 
     /**

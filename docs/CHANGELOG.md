@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Import classification terms from a file.** **Classification > Import terms** adds tags, fandoms, characters, relationships, genres or categories from a CSV or JSON file, with descriptions, aliases and parent fandoms. A preview lists what would be created, what is already there and what would be skipped and why; nothing is saved until you confirm, and the whole import is one step in the activity log. Names already on a list are not added twice, and clashing aliases are never merged. A sample file and a starter list of about 150 common tags can be downloaded from the screen. Administrators only.
+
 - **Keep me signed in.** Both sign-in pages have an unticked **Keep me signed in** box. A person who ticks it stays signed in after closing the browser, for 30 days by default. **Settings > Security** sets the number of days (1 to 365), can switch the feature off for the whole site, and can ask remembered people for their password before the admin area (off by default). The browser holds a random code of which the site keeps only a hash; it is replaced each time it is used, and a copy of an old one signs the account out everywhere. Signing out, changing or resetting the password, suspending or deleting the account ends it, and **My account** has **Sign out everywhere**, which lists the remembered browsers. All four bundled themes. Themes: the `account-form` part fires the new `lf_form_options` action before its button. New migration 0050.
 
 ## [1.7.0] — 2026-12-09

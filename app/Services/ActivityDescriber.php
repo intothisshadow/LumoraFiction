@@ -110,6 +110,7 @@ final class ActivityDescriber
         'term.delete' => 'deleted a classification term',
         'term.describe' => 'described a classification term',
         'term.hide' => 'hid or showed a classification term',
+        'term.import' => 'imported classification terms',
         'comment.account' => 'changed whether an account may comment',
         'comment.auto_hidden' => 'hid a comment that was reported too often',
         'comment.closed' => 'turned off comments',

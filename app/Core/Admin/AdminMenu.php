@@ -128,7 +128,10 @@ final class AdminMenu
                 'label' => 'Classification',
                 'path' => 'taxonomy',
                 'capability' => Capability::ManageSite,
-                'children' => [],
+                'children' => [
+                    ['slug' => 'taxonomy-lists', 'label' => 'All lists', 'path' => 'taxonomy', 'capability' => Capability::ManageSite],
+                    ['slug' => 'taxonomy-import', 'label' => 'Import terms', 'path' => 'taxonomy/import', 'capability' => Capability::ManageSite],
+                ],
             ],
             [
                 'slug' => 'appearance',

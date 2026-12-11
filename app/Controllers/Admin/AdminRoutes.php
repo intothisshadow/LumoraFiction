@@ -35,6 +35,7 @@ final class AdminRoutes
         TermSuggestController $suggest,
         AuthorProfileController $profile,
         TaxonomyController $taxonomy,
+        TermImportController $termImport,
         StoryController $stories,
         ChapterController $chapters,
         ReviewController $review,
@@ -227,6 +228,10 @@ final class AdminRoutes
         $router->get('/admin/taxonomy/suggest', $suggest->suggest(...), 'admin.taxonomy.suggest');
         $router->get('/admin/taxonomy/lookup', $suggest->lookup(...), 'admin.taxonomy.lookup');
         $router->get('/admin/taxonomy', $taxonomy->overview(...), 'admin.taxonomy');
+        $router->get('/admin/taxonomy/import', $termImport->show(...), 'admin.taxonomy.import');
+        $router->post('/admin/taxonomy/import/preview', $termImport->preview(...), 'admin.taxonomy.import.preview');
+        $router->post('/admin/taxonomy/import/apply', $termImport->apply(...), 'admin.taxonomy.import.apply');
+        $router->get('/admin/taxonomy/import/sample/{sample}', $termImport->sample(...), 'admin.taxonomy.import.sample');
         $router->post('/admin/taxonomy/required', $taxonomy->saveRequired(...), 'admin.taxonomy.required');
         $router->post('/admin/taxonomy/labels', $taxonomy->saveLabels(...), 'admin.taxonomy.labels');
         $router->get('/admin/taxonomy/term/{id}', $taxonomy->showEdit(...), 'admin.taxonomy.term');
