@@ -128,7 +128,7 @@ An Administrator can preview any theme on the whole site before using it, can le
 
 **Site and extensions**
 
-- Manage themes and plugins. A single plugin or theme can be installed or updated from a ZIP, or from its GitHub release when it says where it is published, and a later update of the whole site never replaces it with an older copy.
+- Manage themes and plugins. A single plugin or theme can be installed or updated from a ZIP, or from its GitHub release when it says where it is published, and a later update of the whole site never replaces it with an older copy. A theme's or plugin's README can be read in the admin.
 - See problems with the site in one alerts screen.
 - Ask search engines to stay away, or let them find the site through a sitemap.
 - Redirect old addresses to new ones.

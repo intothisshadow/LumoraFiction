@@ -19,7 +19,7 @@ use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Core\Plugin\PluginInfo;
 use LumoraFiction\Helpers\Html;
 
-/** @var list<array{slug: string, info: PluginInfo|null, active: bool, failure: string, problems: list<string>, manage: string, bundled: bool}> $plugins */
+/** @var list<array{slug: string, info: PluginInfo|null, active: bool, failure: string, problems: list<string>, manage: string, bundled: bool, readme: array{html: string|null, text: string, truncated: bool}|null}> $plugins */
 /** @var string $csrfToken */
 /** @var string $activateAction */
 /** @var string $deactivateAction */
@@ -110,6 +110,10 @@ $formId = 'plugin-bulk';
 
                     <?php if ($plugin['failure'] !== ''): ?>
                         <p class="lf-notice lf-notice--error" role="status">It could not be loaded and was skipped: <?= Html::e($plugin['failure']) ?></p>
+                    <?php endif; ?>
+
+                    <?php if (($plugin['readme'] ?? null) !== null): ?>
+                        <?php $readme = $plugin['readme']; $readmeName = $name; require __DIR__ . '/package-readme.php'; ?>
                     <?php endif; ?>
                 </div>
 

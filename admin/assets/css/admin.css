@@ -1663,6 +1663,55 @@ fieldset.lf-card legend {
     }
 }
 
+/* The README of a theme or plugin. Every colour is a token, so dark mode follows the page. */
+.lf-readme {
+    margin: 0.75rem 0 0;
+}
+
+.lf-readme summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.lf-readme__body {
+    max-height: 24rem;
+    margin-top: 0.5rem;
+    padding: 0.75rem 1rem;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 0.35rem;
+}
+
+.lf-readme__body > :first-child {
+    margin-top: 0;
+}
+
+.lf-readme__body > :last-child {
+    margin-bottom: 0;
+}
+
+.lf-readme__body h3,
+.lf-readme__body h4,
+.lf-readme__body h5,
+.lf-readme__body h6 {
+    margin: 1rem 0 0.4rem;
+    font-size: 1rem;
+}
+
+.lf-readme__body h3 {
+    font-size: 1.1rem;
+}
+
+.lf-readme__body pre {
+    white-space: pre-wrap;
+}
+
+.lf-readme__text {
+    margin: 0;
+}
+
 /* A badge that states something without asking for attention; the words carry the meaning, never the colour alone. */
 .lf-badge--quiet {
     background: var(--surface-alt);

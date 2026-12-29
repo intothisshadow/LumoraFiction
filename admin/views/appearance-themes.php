@@ -19,7 +19,7 @@ use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Core\Theme\ThemeInfo;
 use LumoraFiction\Helpers\Html;
 
-/** @var list<array{theme: ThemeInfo, active: bool, screenshot: string, problems: list<string>, selectable: bool, previewUrl: string}> $cards */
+/** @var list<array{theme: ThemeInfo, active: bool, screenshot: string, problems: list<string>, selectable: bool, previewUrl: string, readme: array{html: string|null, text: string, truncated: bool}|null}> $cards */
 /** @var string|null $previewing the theme this Administrator is previewing on the site right now */
 /** @var array{enabled: bool, ticked: list<string>} $visitorChoice */
 /** @var string $visitorToken */
@@ -221,6 +221,10 @@ $canUpload = $uploadsAllowed && $canWrite;
                 <dt>Folder</dt>
                 <dd><?= Html::e($theme->slug) ?></dd>
             </dl>
+
+            <?php if (($card['readme'] ?? null) !== null): ?>
+                <?php $readme = $card['readme']; $readmeName = $theme->name; require __DIR__ . '/package-readme.php'; ?>
+            <?php endif; ?>
 
             <div class="lf-theme-details__actions">
                 <?php if (($card['previewUrl'] ?? '') !== ''): ?>

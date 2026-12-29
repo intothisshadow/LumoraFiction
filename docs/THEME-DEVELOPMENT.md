@@ -48,6 +48,10 @@ Description: Warm, readable, generous spacing.
 
 Two more optional lines state what the theme needs, as plain version numbers (`8.3`, `0.3.0`): `Requires PHP:` and `Requires at least:` (the Lumora Fiction version). A theme that needs more than the site has is shown with the reason, cannot be switched on, and is refused when uploaded.
 
+### A README
+
+A `README.md`, `README.txt` or `README` in the theme's folder (the first of these that exists, in any case) is offered as **View README** in the theme's Details, for installed themes only. A `.md` file is rendered with the same Markdown rules as chapters and then sanitised: raw HTML is shown as text, pictures become links, tables are not supported, only `http`, `https` and `mailto` links stay links, and headings are moved under the panel's own. The other two are shown as plain text. Only the first 256 KB is read.
+
 ### The preview picture
 
 A theme may carry a picture that the Appearance screen shows on its card and in its details: `screenshot.webp`, `screenshot.jpg` or `screenshot.png` in the theme folder (the first one found, in that order). The file must really be that kind of image, at most 1 MB, and between 100 and 4,000 pixels on each side; anything else is ignored and the card shows a plain placeholder. About 800 by 600 works well. The picture is sent to administrators only, from a fixed address, with a type worked out from its contents.

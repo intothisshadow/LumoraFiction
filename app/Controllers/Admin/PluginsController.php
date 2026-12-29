@@ -21,6 +21,7 @@ use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Core\Admin\AdminView;
 use LumoraFiction\Core\Admin\BulkResult;
 use LumoraFiction\Core\Package\PackageArchive;
+use LumoraFiction\Core\Package\PackageReadme;
 use LumoraFiction\Core\Plugin\PluginCatalog;
 use LumoraFiction\Core\Plugin\PluginInstallException;
 use LumoraFiction\Core\Update\ReleaseNotes;
@@ -57,8 +58,15 @@ final class PluginsController extends AdminController
             return $user;
         }
 
+        $readmes = new PackageReadme();
+        $plugins = array_map(
+            // The panel sits under the row's <h2>.
+            static fn (array $row): array => $row + ['readme' => $row['info'] === null ? null : $readmes->read(dirname($row['info']->mainFile), 3)],
+            $this->plugins->listing(),
+        );
+
         return $this->view->render('plugins', [
-            'plugins' => $this->plugins->listing(),
+            'plugins' => $plugins,
             'csrfToken' => Csrf::token('admin_plugins'),
             'activateAction' => AdminUrl::to(self::PATH . '/activate'),
             'deactivateAction' => AdminUrl::to(self::PATH . '/deactivate'),

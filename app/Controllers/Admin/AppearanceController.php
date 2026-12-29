@@ -23,6 +23,7 @@ use LumoraFiction\Core\Http\BasePath;
 use LumoraFiction\Core\Http\FlashMessages;
 use LumoraFiction\Core\Http\Request;
 use LumoraFiction\Core\Http\Response;
+use LumoraFiction\Core\Package\PackageReadme;
 use LumoraFiction\Core\Security\Csrf;
 use LumoraFiction\Core\Update\ReleaseNotes;
 use LumoraFiction\Core\Theme\ThemeArchive;
@@ -75,6 +76,7 @@ final class AppearanceController extends AdminController
         $active = $this->themes->activeTheme();
         $catalog = $this->themes->catalog();
         $cards = [];
+        $readmes = new PackageReadme();
 
         foreach ([...array_values($catalog->installed()), $catalog->fallback()] as $theme) {
             $cards[] = [
@@ -84,6 +86,8 @@ final class AppearanceController extends AdminController
                     ? ''
                     : AdminUrl::to(self::THEMES_PATH . '/screenshot/' . $theme->slug) . '?v=' . rawurlencode($theme->version),
                 'problems' => $this->manager->problemsFor($theme),
+                // The panel sits under the details section's <h3>.
+                'readme' => $theme->builtIn ? null : $readmes->read($theme->path, 4),
                 'selectable' => !$theme->builtIn && !$this->manager->isInUse($theme->slug),
                 // A link to the public site that starts a preview. Not offered for the theme already in use, or one that cannot run here.
                 'previewUrl' => !$theme->builtIn && $theme->slug !== $active->slug && $this->choice->previewable($theme->slug) ? BasePath::get() . '/?theme=' . rawurlencode($theme->slug) : '',
