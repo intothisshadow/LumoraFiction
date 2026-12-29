@@ -56,6 +56,7 @@ final class BackupService
         private readonly UpdateStorage $storage,
         private readonly Database $database,
         private readonly string $version,
+        private readonly string $siteUrl = '',
     ) {
     }
 
@@ -424,14 +425,43 @@ final class BackupService
     }
 
     /**
-     * The name a download is sent under: always starts with the script name, even for a backup made before the prefix
-     * existed, whose file on disk keeps the name it was written with.
+     * The name a download is sent under: the script name, then the site, so backups of several sites can be told
+     * apart. The file on disk keeps the name it was written with.
      */
     public function downloadName(string $path): string
     {
         $name = basename($path);
+        $name = str_starts_with($name, self::FILE_PREFIX) ? substr($name, strlen(self::FILE_PREFIX)) : $name;
+        $site = $this->siteLabel();
 
-        return str_starts_with($name, self::FILE_PREFIX) ? $name : self::FILE_PREFIX . $name;
+        return self::FILE_PREFIX . ($site === '' ? '' : $site . '_') . $name;
+    }
+
+    /**
+     * The configured host, followed by any folders the site is installed in, as safe file name characters; empty when
+     * the address has no host. The request's Host header is not used: a visitor chooses it, and the parts of one backup
+     * must carry the same name. An underscore never occurs in a domain, so it keeps folders apart from the host.
+     */
+    private function siteLabel(): string
+    {
+        $address = parse_url(trim($this->siteUrl));
+
+        if (!is_array($address) || !isset($address['host'])) {
+            return '';
+        }
+
+        $clean = static fn (string $text): string => trim((string) preg_replace('/[^a-z0-9.-]+/', '-', strtolower($text)), '.-');
+        $host = $address['host'];
+        $ascii = function_exists('idn_to_ascii') && preg_match('/[^\x20-\x7e]/', $host) === 1 ? idn_to_ascii($host) : false;
+        $host = $clean($ascii === false ? $host : $ascii);
+
+        if ($host === '') {
+            return '';
+        }
+
+        $folders = array_filter(array_map($clean, explode('/', $address['path'] ?? '')), static fn (string $part): bool => $part !== '');
+
+        return substr(implode('_', [$host, ...$folders]), 0, 100);
     }
 
     /**

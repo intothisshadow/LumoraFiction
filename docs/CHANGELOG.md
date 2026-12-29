@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Backup downloads carry the site's name.** A downloaded backup file is now named after the site it came from, for example `LumoraFiction_example.com_…-files.zip`, or `LumoraFiction_example.com_fiction_…` for a site in a folder, so backups of several sites can be told apart. The name comes from the configured site address. Files in `storage/backups/` keep their names.
+
 - **View README in the admin.** A plugin on **Plugins**, and a theme in its **Details** on **Appearance > Themes**, has a **View README** panel when its folder holds a `README.md`, `README.txt` or `README`. Markdown is shown formatted and the other two as plain text. A README is treated as untrusted: no scripts, pictures or raw HTML, only web and email links stay links, and a file outside the package's own folder is never read.
 
 ## [1.8.0] — 2026-12-11

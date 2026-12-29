@@ -842,7 +842,7 @@ final class Kernel
         $editor = new ContentEditor($view, $editorSettings, $version);
 
         $updateStorage = new UpdateStorage($root);
-        $backups = new BackupService($updateStorage, $kernel->database, $version);
+        $backups = new BackupService($updateStorage, $kernel->database, $version, (string) $kernel->config->get('site_url', ''));
         $backupListing = new BackupListing($backups);
         $updates = new UpdateService(
             $updateStorage,
