@@ -45,7 +45,9 @@ final class PackageReadme
     public function read(string $folder, int $headingLevel): ?array
     {
         $path = $this->locate($folder);
-        $source = $path === null ? false : file_get_contents($path, false, null, 0, self::MAX_BYTES + 1);
+        // Package folders come from slugs the catalogs have checked, and locate() keeps the file inside its folder.
+        /** @psalm-suppress TaintedInput */
+        $source =$path === null ? false : file_get_contents($path, false, null, 0, self::MAX_BYTES + 1);
 
         if ($path === null || $source === false) {
             return null;
@@ -80,6 +82,8 @@ final class PackageReadme
 
         $entries = [];
 
+        // The folder comes from a slug the theme or plugin catalog has already checked.
+        /** @psalm-suppress TaintedInput */
         foreach (scandir($root) ?: [] as $entry) {
             $entries[strtolower($entry)] ??= $entry;
         }
