@@ -508,7 +508,7 @@ final class StoryController extends WriterController
 
             if ($hidden !== []) {
                 $shown = array_slice($hidden, 0, 5);
-                $this->flash->add('warning', count($hidden) . ($hidden === [] || count($hidden) === 1 ? ' of them has' : ' of them have') . ' no published chapter and stays hidden from readers: ' . implode(', ', $shown) . (count($hidden) > count($shown) ? ' and ' . (count($hidden) - count($shown)) . ' more' : '') . '. They are marked "Published, but hidden" in the list.');
+                $this->flash->add('warning', count($hidden) . (count($hidden) === 1 ? ' of them has' : ' of them have') . ' no published chapter and stays hidden from readers: ' . implode(', ', $shown) . (count($hidden) > count($shown) ? ' and ' . (count($hidden) - count($shown)) . ' more' : '') . '. They are marked "Published, but hidden" in the list.');
             }
         }
 
@@ -554,7 +554,7 @@ final class StoryController extends WriterController
     {
         $kept = BulkBar::kept($request, StoryService::writerSort($request->input('sort'), $request->input('dir')), [
             'q' => mb_substr($request->input('q') ?? '', 0, 100),
-            'state' => PublicationState::tryFrom($request->input('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->input('state') ?? '')->value ?? '',
             'rating' => $request->input('rating') === 'none' ? 'none' : '',
         ]);
 
@@ -695,7 +695,7 @@ final class StoryController extends WriterController
 
         $filters = [
             'scope' => $scope,
-            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')->value ?? '',
             'search' => $request->queryValue('q') ?? '',
             'rating' => $request->queryValue('rating') === 'none' ? 'none' : '',
         ];
@@ -890,7 +890,7 @@ final class StoryController extends WriterController
     }
 
     /**
-     * @param array{title: string, summary: string, notes: string, disclaimer: string, language: string, work_status: string} $values
+     * @param array{title: string, summary: string, notes: string, end_notes: string, disclaimer: string, language: string, work_status: string, cover_alt: string} $values
      * @param array<string, array{ids: list<int>, text: string}> $state
      * @param array<string, string> $errors
      */
@@ -1084,7 +1084,7 @@ final class StoryController extends WriterController
     }
 
     /**
-     * @return array{title: string, summary: string, notes: string, disclaimer: string, language: string, work_status: string}
+     * @return array{title: string, summary: string, notes: string, end_notes: string, disclaimer: string, language: string, work_status: string, cover_alt: string}
      */
     private function defaultValues(): array
     {
@@ -1092,7 +1092,7 @@ final class StoryController extends WriterController
     }
 
     /**
-     * @return array{title: string, summary: string, notes: string, disclaimer: string, language: string, work_status: string}
+     * @return array{title: string, summary: string, notes: string, end_notes: string, disclaimer: string, language: string, work_status: string, cover_alt: string}
      */
     private function valuesOf(Story $story): array
     {
@@ -1112,7 +1112,7 @@ final class StoryController extends WriterController
      * A field the form did not send is read as empty, never as "keep the old value": the form always sends
      * every field, so a missing one means the request was not made by this form.
      *
-     * @return array{title: string, summary: string, notes: string, disclaimer: string, language: string, work_status: string}
+     * @return array{title: string, summary: string, notes: string, end_notes: string, disclaimer: string, language: string, work_status: string, cover_alt: string}
      */
     private function postedValues(Request $request): array
     {
@@ -1224,7 +1224,7 @@ final class StoryController extends WriterController
         $thumbs = [];
 
         foreach ($picker['images'] ?? [] as $entry) {
-            $thumbs[$entry['image']->id] = $this->media?->files()->url($entry['image']->fileName, true) ?? '';
+            $thumbs[$entry['image']->id] = $this->media->files()->url($entry['image']->fileName, true);
         }
 
         return ['picker' => $picker, 'pictureThumbs' => $thumbs, 'picturesUrl' => AdminUrl::to('my-pictures')];

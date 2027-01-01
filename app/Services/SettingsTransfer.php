@@ -591,7 +591,7 @@ final class SettingsTransfer
         $errors = [];
         $values = $in;
 
-        if ($in['active'] !== '' && (!ThemeCatalog::isValidSlug($in['active']) || $this->catalog->find($in['active']) === null || $this->catalog->find($in['active'])?->builtIn === true)) {
+        if ($in['active'] !== '' && (!ThemeCatalog::isValidSlug($in['active']) || $this->catalog->find($in['active']) === null || $this->catalog->find($in['active'])->builtIn)) {
             $errors['active'] = 'That theme is not installed on this site.';
             $values['active'] = $current['active'];
         } elseif ($in['active'] === '') {
@@ -600,7 +600,7 @@ final class SettingsTransfer
         }
 
         foreach ($in['visitor_themes'] as $slug) {
-            if (!ThemeCatalog::isValidSlug($slug) || $this->catalog->find($slug) === null || $this->catalog->find($slug)?->builtIn === true) {
+            if (!ThemeCatalog::isValidSlug($slug) || $this->catalog->find($slug) === null || $this->catalog->find($slug)->builtIn) {
                 $errors['visitor_themes'] = 'One of the themes visitors may choose is not installed on this site.';
                 $values['visitor_themes'] = $current['visitor_themes'];
 

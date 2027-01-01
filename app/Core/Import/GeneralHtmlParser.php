@@ -171,8 +171,10 @@ final class GeneralHtmlParser implements WorkParser
     }
 
     /**
-     * The story's block-level pieces in order, each as clean HTML with its tag and its plain text.
+     * The story's block-level pieces in order, each as clean HTML with its tag and its plain text. What is left out is
+     * counted in the tally on the way.
      *
+     * @phpstan-impure
      * @return list<array{tag: string, html: string, text: string}>
      */
     private function blocks(DOMNode $parent): array

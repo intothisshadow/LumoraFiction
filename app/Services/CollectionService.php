@@ -573,6 +573,7 @@ final class CollectionService
     // ---- internals -----------------------------------------------------------------------------
 
     /**
+     * @param array<string, mixed> $input
      * @return array{title: string, description: string, visibility: string, accepts_submissions: bool, requires_approval: bool}
      * @throws GroupingException
      */

@@ -18,7 +18,8 @@ declare(strict_types=1);
 use LumoraFiction\Core\Admin\AdminUrl;
 use LumoraFiction\Helpers\Html;
 
-/** @var array{archive_mode: string, registration_enabled: bool, default_role: string, email_verification: bool, hold_first_story: bool, require_signin: bool, who_publishes: string} $values */
+/** @var array{archive_mode: string, registration_enabled: bool, default_role: string, email_verification: bool, hold_first_story: bool, require_signin: bool, who_publishes: string, writer_tags: bool} $values */
+/** @var string $assetVersion */
 /** @var array<string, string> $errors */
 /** @var array<string, string> $modes */
 /** @var list<array{value: string, label: string}> $roles */

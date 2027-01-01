@@ -76,7 +76,7 @@ final class PageController extends WriterController
         }
 
         $filters = [
-            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')->value ?? '',
             'search' => $request->queryValue('q') ?? '',
         ];
 
@@ -121,7 +121,7 @@ final class PageController extends WriterController
         }
 
         $kept = BulkBar::kept($request, PageService::sortFrom($request->input('sort'), $request->input('dir')), [
-            'state' => PublicationState::tryFrom($request->input('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->input('state') ?? '')->value ?? '',
             'q' => mb_substr($request->input('q') ?? '', 0, 100),
         ]);
         $back = BulkBar::listUrl(AdminUrl::to(self::PATH), $kept);
@@ -468,7 +468,7 @@ final class PageController extends WriterController
     private function formPage(Request $request, User $user, ?Page $page, array $values, array $errors, int $status): Response
     {
         $stored = ContentFormat::tryFrom((string) $values['content_format']) ?? $page?->format;
-        $state = $page?->state ?? PublicationState::Draft;
+        $state = $page->state ?? PublicationState::Draft;
 
         $actions = $state === PublicationState::Published
             ? [

@@ -564,6 +564,7 @@ final class SeriesService
     // ---- internals -----------------------------------------------------------------------------
 
     /**
+     * @param array<string, mixed> $input
      * @return array{title: string, summary: string, work_status: string}
      * @throws GroupingException
      */

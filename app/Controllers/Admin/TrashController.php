@@ -192,7 +192,7 @@ final class TrashController extends WriterController
                 $chapter = $this->chapters->manageableIncludingTrashed($user, $id);
 
                 if ($chapter->isTrashed()) {
-                    $chapters[] = ['chapter' => $chapter, 'story_title' => $this->stories->find($chapter->storyId)?->title ?? ''];
+                    $chapters[] = ['chapter' => $chapter, 'story_title' => $this->stories->find($chapter->storyId)->title ?? ''];
                 }
             } catch (StoryPermissionException) {
                 continue;

@@ -34,6 +34,7 @@ use LumoraFiction\Models\User;
  * picture; the chosen one is handed to the stylesheet as that variable, so no template needs an inline style.
  *
  * @phpstan-type Field array{key: string, label: string, type: string, css_variable: string, choices: array<string, string>, default: string|bool, hint: string, pictures: array{variable: string, upload: string}|null}
+ * @phpstan-type DisplayField array{key: string, label: string, type: string, css_variable: string, choices: array<string, string>, default: string|bool, hint: string, pictures: array{variable: string, upload: string}|null, preview: string}
  */
 final class ThemeOptions
 {
@@ -114,7 +115,7 @@ final class ThemeOptions
      * is one, and an image field carries the address of its preview.
      *
      * @param array<string, string|bool> $values
-     * @return list<Field&array{preview: string}>
+     * @return list<DisplayField>
      */
     public function displayFields(array $values): array
     {

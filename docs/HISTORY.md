@@ -2,6 +2,55 @@
 
 Completed tickets are moved here from `TODO.md` at each Release.
 
+## Version 1.9.0 — 2027-01-01
+
+### LF-141. View Rendered Theme and Plugin READMEs in the Admin
+
+**Status:** Complete (6 of 6) — released in 1.9.0.
+
+Bundled themes and plugins ship a `README.md`, but the admin has no way to read it. Add a "View README" panel to the theme and plugin screens, rendered as formatted HTML, as in Lumora Press LP-260 and Lumora Gallery LG-097. A README comes from a third-party package, so the output must be treated as untrusted. `Core/Content/MarkdownParser` already exists and should be used.
+
+- [x] A theme or plugin with a README shows "View README"; one without shows nothing extra
+- [x] `.md` files are rendered as formatted HTML through one shared renderer for themes and plugins, and plain `README`/`README.txt` files stay preformatted text
+- [x] The output is sanitized: no scripts, event handlers, or unsafe link schemes, and the file read cannot leave the theme's or plugin's own folder
+- [x] Styled to fit the admin, including dark mode, without breaking the page's heading order or layout
+- [x] Regression tests for the sanitizing and the file lookup
+- [x] Add a `docs/CHANGELOG.md` entry and update the documentation
+
+Built 2026-12-29, committed `9cd2283`.
+
+### LF-142. Site Domain in Backup Download File Names
+
+**Status:** Complete (6 of 6) — released in 1.9.0.
+
+Downloaded backup files don't say which site they came from, so backups from several sites can't be told apart. Add the site's domain to the name `BackupService::downloadName()` returns. Same change as Lumora Press LP-261.
+
+- [x] Every downloaded backup part includes the domain, taken from the configured site address (not the request's `Host` header), so the parts of one backup still match
+- [x] The domain is reduced to safe file name characters (no scheme, port, or path), and the name falls back to the current form when no domain can be read
+- [x] A site installed in a subdirectory gets a name that is still distinct from another site on the same domain
+- [x] Names on disk are unchanged, so listing, restore, and delete of existing backups keep working
+- [x] Regression test for the download name
+- [x] Add a `docs/CHANGELOG.md` entry
+
+Built 2026-12-29, committed `ff1b5bf`.
+
+### LF-143. Add PHPStan Static Analysis
+
+**Status:** Complete (8 of 8) — released in 1.9.0.
+
+PHPUnit tests what the code does and Psalm follows visitor input for security, but nothing checks for ordinary coding mistakes such as a misspelled method, a wrong type, or a value that can be missing. PHPStan finds these without running the code, so it also covers code no test reaches. Lumora Guestbook and Lumora Press already use it at level 6; their `phpstan.neon` files are a starting point. Development tooling only, so it gets no `docs/CHANGELOG.md` entry.
+
+- [x] Add `phpstan/phpstan` 2.4.1 or later to `PHP Test Suite/composer.json` without updating other packages (2.2.8 can't be set to PHP 8.6)
+- [x] Add `phpstan.neon` with `phpVersion` from 80300 to 80699, covering the same code as `psalm.xml`. Read `app/Libraries/vendor` for its classes, but don't report on it. Views and plugin main files use variables set by whatever includes them, so expect false "undefined variable" findings there
+- [x] Add `composer stan` and `composer stan-baseline` scripts
+- [x] Start at level 0 and work up to level 6, fixing real mistakes at each level. A bug that affects a live site gets its own ticket
+- [x] No casts, `@var` tags or ignore comments just to silence a finding. If a level reports too much to fix at once, put the rest in a baseline and record why
+- [x] `composer stan` passes, and the full test suite still passes on PHP 8.3 to 8.6
+- [x] `CLAUDE.md`: add PHPStan to "Test Tool Updates" and the Release checklist, and say when to run `composer stan`
+- [x] Update `PHP Test Suite/TESTING.md` and log the run in `PHP Test Suite/TEST_LOG.md`
+
+Built 2027-01-01. 138 findings at level 6 and no bug that affects a live site: mostly incomplete type comments and checks that could never be true. Six harmless findings in the bundled themes and Dummy Content are in the baseline, because fixing them would offer every site an update that changes nothing; `TESTING.md` lists them.
+
 ## Version 1.8.0 — 2026-12-11
 
 ### LF-061. Import classification terms from a file

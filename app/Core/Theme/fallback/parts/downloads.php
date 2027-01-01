@@ -30,7 +30,7 @@ $formats = lf_items('downloads.formats');
                     <a class="lf-downloads__link" href="<?= lf_e($format['url'] ?? '') ?>" rel="nofollow">
                         <span class="lf-downloads__format"><?= lf_e($format['label'] ?? '') ?></span>
                         <span class="lf-downloads__hint"><?= lf_e($format['description'] ?? '') ?></span>
-                        <?php if (isset($format['count']) && $format['count'] !== null): ?>
+                        <?php if (isset($format['count'])): ?>
                             <span class="lf-downloads__count"><?= lf_e(number_format((int) $format['count'])) ?> <?= (int) $format['count'] === 1 ? 'download' : 'downloads' ?></span>
                         <?php endif; ?>
                     </a>

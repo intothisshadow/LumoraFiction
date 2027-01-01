@@ -696,13 +696,13 @@ final class ChapterController extends WriterController
     }
 
     /**
-     * @param array{title: string, content: string, content_format: string, notes: string} $values
+     * @param array{title: string, content: string, content_format: string, notes: string, end_notes: string} $values
      * @param array<string, string> $errors
      */
     private function formPage(Request $request, User $user, Story $story, ?Chapter $chapter, array $values, array $errors, int $status): Response
     {
         $stored = ContentFormat::tryFrom($values['content_format']) ?? $chapter?->format;
-        $state = $chapter?->state ?? PublicationState::Draft;
+        $state = $chapter->state ?? PublicationState::Draft;
 
         $actions = match ($state) {
             PublicationState::Published => [
@@ -785,7 +785,7 @@ final class ChapterController extends WriterController
     }
 
     /**
-     * @return array{title: string, content: string, content_format: string, notes: string}
+     * @return array{title: string, content: string, content_format: string, notes: string, end_notes: string}
      */
     private function postedValues(Request $request): array
     {

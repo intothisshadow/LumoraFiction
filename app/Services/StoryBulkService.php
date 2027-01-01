@@ -134,7 +134,7 @@ final class StoryBulkService
      * to make to each story.
      *
      * @param array{rating?: int, status?: string, series?: int, collection?: int, choice?: string, name?: string} $options
-     * @return callable(User, int, string): void
+     * @return callable(User, int, string): mixed what it returns is not used
      * @throws StoryValidationException
      */
     private function change(string $action, array $options): callable
@@ -199,7 +199,9 @@ final class StoryBulkService
             throw new StoryValidationException(['name' => $exception->getMessage()]);
         }
 
-        return fn (User $actor, int $id, string $ip): mixed => $this->changeNamed($actor, $id, $type, $name, $mode === 'add', $ip);
+        return function (User $actor, int $id, string $ip) use ($type, $name, $mode): void {
+            $this->changeNamed($actor, $id, $type, $name, $mode === 'add', $ip);
+        };
     }
 
     /**

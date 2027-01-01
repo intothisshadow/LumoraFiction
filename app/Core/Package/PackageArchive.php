@@ -205,7 +205,7 @@ abstract class PackageArchive
         foreach ($entries as $entry) {
             $relative = substr($entry['path'], strlen($slug) + 1);
 
-            if ($relative === '' || $relative === false) {
+            if ($relative === '') {
                 continue;
             }
 

@@ -18,6 +18,7 @@ declare(strict_types=1);
 use LumoraFiction\Helpers\Html;
 use LumoraFiction\Models\TermType;
 
+/** @var \LumoraFiction\Services\ClassificationLabels $labels */
 /** @var TermType $type */
 /** @var string $action approve, unapprove or delete */
 /** @var int $count */

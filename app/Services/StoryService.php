@@ -509,6 +509,7 @@ final class StoryService
      *
      * @return int how many stories were taken out of view
      * @throws StoryPermissionException when the caller may not review stories
+     * @throws StoryValidationException when the reason is not valid
      */
     public function unpublishAllByOwner(User $actor, int $ownerId, string $reason = '', string $ipAddress = ''): int
     {

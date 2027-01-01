@@ -737,7 +737,7 @@ final class TaxonomyService
         }
 
         $isNew = $term === null;
-        $id = $term?->id ?? $this->insertTerm($type, $parentId, $name, true, $actor->id, $description);
+        $id = $term->id ?? $this->insertTerm($type, $parentId, $name, true, $actor->id, $description);
         $added = [];
 
         foreach ($row['aliases'] as $alias) {
@@ -1633,7 +1633,7 @@ final class TaxonomyService
      * writers propose: unreviewed for a writer, already reviewed for someone who may curate. The caller has already checked that the actor may change the story, and
      * runs this inside a transaction so a refused selection leaves no half-made terms behind.
      *
-     * @param array<string, list<int|string>> $selection kind name => ids or names
+     * @param array<string, mixed> $selection kind name => list of ids or names; anything else is refused here
      * @throws StoryValidationException
      */
     public function assignToStory(User $actor, int $storyId, array $selection, string $ipAddress = ''): void

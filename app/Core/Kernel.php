@@ -390,7 +390,7 @@ final class Kernel
      * Builds the kernel for an installed site.
      *
      * @param array<string, mixed> $server
-     * @throws Database\DatabaseConnectionException when the database cannot be reached
+     * @throws \LumoraFiction\Core\Database\DatabaseConnectionException when the database cannot be reached
      */
     public static function boot(string $root, ErrorHandler $errors, array $server = []): self
     {

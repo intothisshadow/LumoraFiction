@@ -51,6 +51,7 @@ final class ThemeContext
      * @param array<string, string|bool> $options
      * @param list<array{label: string, url: string, current: bool, area?: string, children?: list<array{label: string, url: string, current: bool}>, section?: bool}> $navigation
      * @param Closure(string, array<string, mixed>): void $includePart
+     * @param list<array{label: string, url: string, current: bool}> $footerLinks
      */
     public function __construct(
         public readonly string $view,

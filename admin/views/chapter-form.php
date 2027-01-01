@@ -31,6 +31,8 @@ use LumoraFiction\Models\Story;
 /** @var array<string, string> $urls */
 /** @var int $revisionCount earlier versions kept of this chapter */
 /** @var array{title: int, notes: int, end_notes: int} $limits */
+/** @var string $commentAction */
+/** @var string $commentToken */
 
 $problem = static fn (string $name): string => isset($errors[$name]) ? '<p class="lf-error" id="' . Html::e($name) . '_error">' . Html::e($errors[$name]) . '</p>' : '';
 ?>

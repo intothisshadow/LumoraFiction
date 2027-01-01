@@ -230,7 +230,7 @@ final class NewsService
             throw new NewsValidationException($errors);
         }
 
-        $imageId = $image?->id ?? $post->imageId;
+        $imageId = $image->id ?? $post->imageId;
 
         if ($imageId === $post->imageId && $alt === $post->imageAlt && $decorative === $post->imageDecorative) {
             return $post;

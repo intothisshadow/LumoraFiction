@@ -402,7 +402,7 @@ final class TaxonomyController extends AdminController
             // A form without the field (an older page, a script) leaves the fandom alone instead of clearing it.
             if ($term->type->belongsToFandom() && $request->input('fandom') !== null) {
                 $this->errorOverride = 'fandom';
-                $parentId = $this->fandomId($term->type, $request->input('fandom') ?? '');
+                $parentId = $this->fandomId($term->type, $request->input('fandom'));
 
                 if ($parentId !== $term->parentId) {
                     $moved = $this->taxonomy->moveToFandom($user, $term->id, $parentId, $request->ip());
@@ -714,7 +714,7 @@ final class TaxonomyController extends AdminController
         $values = ['name' => $request->input('name') ?? $term->name, 'alias' => $request->input('alias') ?? '', 'description' => $request->input('description') ?? $term->description, 'hidden' => $request->checked('hidden')];
 
         if ($request->input('fandom') !== null) {
-            $values['fandom'] = $request->input('fandom') ?? '';
+            $values['fandom'] = $request->input('fandom');
         }
 
         if (!$this->validToken($request, self::TOKEN_ACTION)) {
@@ -737,6 +737,7 @@ final class TaxonomyController extends AdminController
     /**
      * @param list<string>|null $required kinds ticked on a form that failed; null shows what is saved
      * @param array<string, string> $errors
+     * @param array<string, mixed>|null $labelValues the site's own words as posted; null shows what is saved
      */
     private function overviewPage(Request $request, User $user, ?array $required, array $errors, int $status, ?array $labelValues = null): Response
     {

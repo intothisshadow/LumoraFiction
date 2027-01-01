@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.9.0] — 2027-01-01
 
 - **Backup downloads carry the site's name.** A downloaded backup file is now named after the site it came from, for example `LumoraFiction_example.com_…-files.zip`, or `LumoraFiction_example.com_fiction_…` for a site in a folder, so backups of several sites can be told apart. The name comes from the configured site address. Files in `storage/backups/` keep their names.
 

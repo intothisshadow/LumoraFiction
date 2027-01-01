@@ -81,7 +81,7 @@ final class NewsController extends WriterController
         }
 
         $filters = [
-            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->queryValue('state') ?? '')->value ?? '',
             'search' => $request->queryValue('q') ?? '',
         ];
 
@@ -122,7 +122,7 @@ final class NewsController extends WriterController
         }
 
         $kept = BulkBar::kept($request, NewsService::sortFrom($request->input('sort'), $request->input('dir')), [
-            'state' => PublicationState::tryFrom($request->input('state') ?? '')?->value ?? '',
+            'state' => PublicationState::tryFrom($request->input('state') ?? '')->value ?? '',
             'q' => mb_substr($request->input('q') ?? '', 0, 100),
         ]);
         $back = BulkBar::listUrl(AdminUrl::to(self::PATH), $kept);
@@ -538,7 +538,7 @@ final class NewsController extends WriterController
     private function formPage(Request $request, User $user, ?NewsPost $post, array $values, array $errors, int $status): Response
     {
         $stored = ContentFormat::tryFrom($values['content_format']) ?? $post?->format;
-        $state = $post?->state ?? PublicationState::Draft;
+        $state = $post->state ?? PublicationState::Draft;
 
         $actions = $state === PublicationState::Published
             ? [

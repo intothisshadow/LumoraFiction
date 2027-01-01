@@ -179,7 +179,7 @@ final class ActivityDescriber
         }
 
         if (preg_match('/^(update|backup|restore)\.(success|rolled_back|cancelled|failed)\z/', $action, $found) === 1) {
-            return self::RUN_RESULTS[$found[2]][$found[1]] ?? 'ran ' . $found[1];
+            return self::RUN_RESULTS[$found[2]][$found[1]];
         }
 
         if ($action === 'database.migrated' && is_array($details['migrations'] ?? null) && $details['migrations'] !== []) {

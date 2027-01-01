@@ -375,7 +375,7 @@ final class PluginManager
             return 'That plugin is not available.';
         }
 
-        $version = $this->catalog->find($slug)?->version ?? '';
+        $version = $this->catalog->find($slug)->version ?? '';
         $this->removeTree($folder);
 
         if (file_exists($folder)) {
@@ -403,7 +403,7 @@ final class PluginManager
         $skipped = [];
 
         foreach (array_slice(array_values(array_unique($slugs)), 0, self::BULK_LIMIT) as $slug) {
-            $name = $this->catalog->find($slug)?->name ?? $slug;
+            $name = $this->catalog->find($slug)->name ?? $slug;
 
             if ($action === 'activate') {
                 $info = $this->catalog->find($slug);

@@ -304,7 +304,7 @@ final class PluginsController extends AdminController
 
         foreach ($this->plugins->listing() as $row) {
             if (in_array($row['slug'], $slugs, true) && !$row['active']) {
-                $rows[] = ['slug' => $row['slug'], 'name' => $row['info']?->name ?? $row['slug'], 'bundled' => $row['bundled']];
+                $rows[] = ['slug' => $row['slug'], 'name' => $row['info']->name ?? $row['slug'], 'bundled' => $row['bundled']];
                 $anyBundled = $anyBundled || $row['bundled'];
             }
         }

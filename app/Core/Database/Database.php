@@ -147,7 +147,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params result
      */
@@ -170,7 +170,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @return array<int, array<string, mixed>>
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params rows
@@ -181,7 +181,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @return array<string, mixed>|null
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params result
@@ -194,7 +194,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params value
      */
@@ -206,7 +206,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params none
      */
@@ -216,7 +216,7 @@ final class Database
     }
 
     /**
-     * @param array<string, mixed> $params
+     * @param array<string, mixed>|list<mixed> $params by name, or in order for ? placeholders
      * @psalm-taint-sink sql $sql
      * @psalm-database-query $sql $params none
      */

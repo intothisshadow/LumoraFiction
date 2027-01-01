@@ -1086,7 +1086,7 @@ final class ArchiveController
     /**
      * @param list<Story> $stories
      * @param array<int, array{display_name: string, slug: string}> $profiles
-     * @return list<array<string, string>>
+     * @return list<array<string, mixed>> cards as StoryPresenter::card() makes them
      */
     private function cards(array $stories, array $profiles): array
     {

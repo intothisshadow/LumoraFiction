@@ -539,7 +539,7 @@ final class CommentService
         };
         $changedIds = [];
 
-        $this->database->transaction(function () use ($comments, $target, $action, &$changedIds): void {
+        $this->database->transaction(function () use ($comments, $target, &$changedIds): void {
             if ($target === null) {
                 $changedIds = array_map(static fn (Comment $comment): int => $comment->id, $comments);
                 $this->removeRows($changedIds);

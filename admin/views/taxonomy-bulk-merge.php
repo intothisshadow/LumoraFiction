@@ -19,6 +19,7 @@ use LumoraFiction\Helpers\Html;
 use LumoraFiction\Models\Term;
 use LumoraFiction\Models\TermType;
 
+/** @var \LumoraFiction\Services\ClassificationLabels $labels */
 /** @var TermType $type */
 /** @var list<Term> $terms the ticked terms, each offered as the one to keep */
 /** @var array<int, string> $parents fandom names by id */

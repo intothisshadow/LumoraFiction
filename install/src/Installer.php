@@ -69,8 +69,6 @@ final class Installer
             throw new InstallException($problems);
         }
 
-        $wroteConfig = false;
-
         try {
             (new Migrator($database, $this->migrationsPath ?? $this->root . '/app/Migrations'))->migrate();
 
@@ -94,12 +92,10 @@ final class Installer
                 'debug' => false,
                 'environment' => 'production',
             ]);
-
-            $wroteConfig = true;
         } catch (Throwable $exception) {
             // Details go to the log; the person installing sees only that it failed and where to look.
             $this->errors->report($exception);
-            $this->undo($database, $probe, $wroteConfig ? $configFile : null);
+            $this->undo($database, $probe);
 
             throw InstallException::because('The installation could not be completed. Nothing was changed. Check the error log in the storage/logs folder for details, then try again.', $exception);
         }
@@ -174,18 +170,14 @@ final class Installer
 
     /**
      * Removes whatever this attempt created. The pre-install check guaranteed no table with this
-     * prefix existed beforehand, so anything with it now was made here.
+     * prefix existed beforehand, so anything with it now was made here. There is never a config file to remove:
+     * it is written last, and only put in place once it is complete.
      */
-    private function undo(Database $database, DatabaseProbe $probe, ?string $configFileWritten): void
+    private function undo(Database $database, DatabaseProbe $probe): void
     {
         try {
             foreach ($probe->tablesWithPrefix($database) as $table) {
                 $database->pdo()->exec('DROP TABLE IF EXISTS ' . Database::quoteIdentifier($table));
-            }
-
-            // Only a config file this attempt wrote is removed, never one that appeared some other way.
-            if ($configFileWritten !== null && is_file($configFileWritten)) {
-                unlink($configFileWritten);
             }
         } catch (Throwable $exception) {
             $this->errors->report($exception);

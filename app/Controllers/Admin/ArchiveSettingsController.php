@@ -216,6 +216,8 @@ final class ArchiveSettingsController extends AdminController
     /**
      * @param array<string, mixed> $values
      * @param array<string, string> $errors
+     * @param array<string, mixed>|null $reading the reading settings as posted, or null to show the saved ones
+     * @param array<string, string> $readingErrors
      */
     private function page(Request $request, User $user, array $values, array $errors, int $status = 200, ?array $reading = null, array $readingErrors = []): Response
     {

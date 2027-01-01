@@ -213,8 +213,9 @@ final class UserAdminService
         }
 
         $this->database->transaction(function () use ($actor, $target, $role, $reason, $ipAddress): void {
-            // Locked first, so two administrators demoting each other at the same moment cannot both succeed.
-            if ($target->role === UserRole::Administrator && $role !== UserRole::Administrator) {
+            // Locked first, so two administrators demoting each other at the same moment cannot both succeed. The new
+            // role always differs from the old one here, so an administrator is always being demoted.
+            if ($target->role === UserRole::Administrator) {
                 $this->requireAnotherActiveAdministrator($target);
             }
 

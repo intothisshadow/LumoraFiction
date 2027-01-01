@@ -81,8 +81,8 @@ final class UsersController extends WriterController
 
         $filters = [
             'search' => mb_substr(trim($request->queryValue('q') ?? ''), 0, 100),
-            'role' => UserRole::tryFrom($request->queryValue('role') ?? '')?->value ?? '',
-            'status' => UserStatus::tryFrom($request->queryValue('status') ?? '')?->value ?? '',
+            'role' => UserRole::tryFrom($request->queryValue('role') ?? '')->value ?? '',
+            'status' => UserStatus::tryFrom($request->queryValue('status') ?? '')->value ?? '',
         ];
 
         $sort = UserAdminService::sortFrom($request->queryValue('sort'), $request->queryValue('dir'));
@@ -125,8 +125,8 @@ final class UsersController extends WriterController
 
         $kept = BulkBar::kept($request, UserAdminService::sortFrom($request->input('sort'), $request->input('dir')), [
             'q' => mb_substr(trim($request->input('q') ?? ''), 0, 100),
-            'role' => UserRole::tryFrom($request->input('role') ?? '')?->value ?? '',
-            'status' => UserStatus::tryFrom($request->input('status') ?? '')?->value ?? '',
+            'role' => UserRole::tryFrom($request->input('role') ?? '')->value ?? '',
+            'status' => UserStatus::tryFrom($request->input('status') ?? '')->value ?? '',
         ]);
         $back = BulkBar::listUrl(AdminUrl::to(self::PATH), $kept);
         $input = $this->bulkInput($request, self::TOKEN, UserAdminService::BULK_ACTIONS, 'accounts', $back);

@@ -89,12 +89,13 @@ final class HookManager
     {
         foreach ($registry[$hook][$priority] ?? [] as $index => $registered) {
             if ($registered === $callback) {
-                unset($registry[$hook][$priority][$index]);
+                $remaining = $registry[$hook][$priority];
+                unset($remaining[$index]);
 
-                $registry[$hook][$priority] = array_values($registry[$hook][$priority]);
-
-                if ($registry[$hook][$priority] === []) {
+                if ($remaining === []) {
                     unset($registry[$hook][$priority]);
+                } else {
+                    $registry[$hook][$priority] = array_values($remaining);
                 }
 
                 if ($registry[$hook] === []) {

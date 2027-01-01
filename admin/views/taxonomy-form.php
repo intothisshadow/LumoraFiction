@@ -24,6 +24,7 @@ use LumoraFiction\Services\TaxonomyService;
 /** @var string $mode create or edit */
 /** @var list<Term>|null $characters the characters of a fandom being edited; null when the kind has none */
 /** @var int $characterTotal */
+/** @var \LumoraFiction\Services\ClassificationLabels $labels */
 /** @var TermType $type */
 /** @var Term|null $term */
 /** @var list<array{id: int, alias: string}> $aliases */

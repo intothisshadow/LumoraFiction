@@ -22,7 +22,7 @@ use LumoraFiction\Models\Comment;
 use LumoraFiction\Models\CommentStatus;
 use LumoraFiction\Services\CommentService;
 
-/** @var list<array{comment: Comment, story_title: string, story_slug: string, owner_id: int, chapter_number: int, chapter_title: string, commenter: string, commenter_status: string, published: bool, parent_commenter: string}> $rows */
+/** @var list<array{comment: Comment, story_title: string, story_slug: string, news_title: string, news_slug: string, owner_id: int, chapter_number: int, chapter_title: string, commenter: string, commenter_status: string, published: bool, parent_commenter: string}> $rows */
 /** @var array<int, list<array{name: string, reason: string, at: string}>> $reports */
 /** @var array{status: string, story: int, chapter: int, user: int, from: string, to: string, q: string, kind: string} $filters */
 /** @var array<string, string> $tabs */

@@ -429,6 +429,7 @@ final class ImportController extends WriterController
 
     /**
      * @param array<string, string> $errors
+     * @param array<string, mixed>|null $posted the form's values to show again, or null to take them from the request
      */
     private function previewPage(Request $request, User $user, string $token, array $errors, int $status, ?array $posted = null): Response
     {

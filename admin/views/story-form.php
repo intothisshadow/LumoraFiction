@@ -55,6 +55,8 @@ use LumoraFiction\Models\WorkStatus;
 /** @var array<int, string> $pictureThumbs picture id => thumbnail address */
 /** @var string $picturesUrl */
 /** @var string $coverLimit the largest upload in megabytes */
+/** @var string $commentAction */
+/** @var string $commentToken */
 /** @var string $assetVersion */
 
 /** The attributes that tie a field to its hint and, when it failed, its message. */

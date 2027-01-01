@@ -36,6 +36,7 @@ final readonly class OtwWork
      * @param list<string> $tags
      * @param list<string> $collections
      * @param list<OtwChapter> $chapters
+     * @param list<string> $readerNotes
      */
     public function __construct(
         public string $fileName,

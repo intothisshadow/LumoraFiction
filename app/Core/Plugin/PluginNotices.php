@@ -42,7 +42,7 @@ final class PluginNotices
         $alerts = is_array($alerts) ? array_values($alerts) : [];
 
         foreach ($this->plugins->failures() as $slug => $message) {
-            $name = $this->plugins->catalog()->find($slug)?->name ?? $slug;
+            $name = $this->plugins->catalog()->find($slug)->name ?? $slug;
             // Hashed, so a folder name that is not a valid key can still raise its alert.
             $alerts[] = new SiteAlert(
                 'plugin.failed.' . substr(sha1((string) $slug), 0, 12),
